@@ -104,12 +104,12 @@ vi.mock("./config.ts", async (importOriginal) => {
     saveNotifyWebhooks: vi.fn(async (list: Awaited<ReturnType<typeof loadNotifyWebhooks>>) => {
       mockStore.webhooks = list;
     }),
-    addNotifyWebhook: vi.fn(async (url: string, opts?: { name?: string; events?: "all" | "complete" | "failure" }) => {
+    addNotifyWebhook: vi.fn(async (input: { url: string; name?: string; events?: "all" | "complete" | "failure" }) => {
       const webhook = {
         id: `mock-uuid-${mockStore.webhooks.length + 1}`,
-        url,
-        name: opts?.name,
-        events: opts?.events ?? "all" as const,
+        url: input.url,
+        name: input.name,
+        events: input.events ?? "all" as const,
         created_at: new Date().toISOString(),
       };
       mockStore.webhooks.push(webhook);
@@ -190,8 +190,8 @@ describe("deliverNotification — payload shape", () => {
 
 describe("getActiveWebhooks + deliverNotification pipeline (integration)", () => {
   it("fires all webhooks on success when events=all", async () => {
-    await addNotifyWebhook(`${serverUrl}/hook1`);
-    await addNotifyWebhook(`${serverUrl}/hook2`);
+    await addNotifyWebhook({ url: `${serverUrl}/hook1` });
+    await addNotifyWebhook({ url: `${serverUrl}/hook2` });
 
     const webhooks = await getActiveWebhooks(true);
     expect(webhooks).toHaveLength(2);
@@ -201,9 +201,9 @@ describe("getActiveWebhooks + deliverNotification pipeline (integration)", () =>
   });
 
   it("fires failure webhook only on failure", async () => {
-    await addNotifyWebhook(`${serverUrl}/hook-all`);
-    await addNotifyWebhook(`${serverUrl}/hook-fail`, { events: "failure" });
-    await addNotifyWebhook(`${serverUrl}/hook-ok`,   { events: "complete" });
+    await addNotifyWebhook({ url: `${serverUrl}/hook-all` });
+    await addNotifyWebhook({ url: `${serverUrl}/hook-fail`, events: "failure" });
+    await addNotifyWebhook({ url: `${serverUrl}/hook-ok`,   events: "complete" });
 
     const onSuccess = await getActiveWebhooks(true);
     // "all" + "complete" should fire; "failure" should not
@@ -229,8 +229,8 @@ describe("getActiveWebhooks + deliverNotification pipeline (integration)", () =>
 
   it("continues firing remaining webhooks when one fails (parallel)", async () => {
     // hook1 → unreachable; hook2 → our server
-    await addNotifyWebhook("http://127.0.0.1:1/dead");
-    await addNotifyWebhook(`${serverUrl}/alive`);
+    await addNotifyWebhook({ url: "http://127.0.0.1:1/dead" });
+    await addNotifyWebhook({ url: `${serverUrl}/alive` });
 
     const webhooks = await getActiveWebhooks(true);
 
