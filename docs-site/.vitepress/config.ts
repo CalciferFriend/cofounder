@@ -126,6 +126,9 @@ export default defineConfig({
             { text: "cofounder trace", link: "/reference/trace" },
             { text: "cofounder health-report", link: "/reference/health-report" },
             { text: "cofounder tag", link: "/reference/tag" },
+            { text: "cofounder serve", link: "/reference/serve" },
+            { text: "cofounder profile", link: "/reference/profile" },
+            { text: "cofounder audit", link: "/reference/audit" },
           ],
         },
         {
