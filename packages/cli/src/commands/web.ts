@@ -514,8 +514,7 @@ async function getPeerStatuses(config: Awaited<ReturnType<typeof loadConfig>>) {
       try {
         const port = peer.gateway_port ?? 18789;
         const ip = peer.tailscale_ip ?? peer.tailscale_hostname;
-        const token = peer.gateway_token ?? "";
-        gateway_ok = await checkGatewayHealth({ host: ip, port, token });
+        gateway_ok = await checkGatewayHealth(`http://${ip}:${port}/health`);
       } catch {
         // unreachable
       }
@@ -539,7 +538,7 @@ async function buildInitPayload(config: Awaited<ReturnType<typeof loadConfig>>) 
     getPeerStatuses(config),
   ]);
   return {
-    name: config?.self?.name ?? "H1",
+    name: config?.this_node?.name ?? "H1",
     tasks,
     budget,
     peers,
@@ -607,7 +606,7 @@ async function handleRequest(
     const budget = await buildBudgetSummary("week").catch(() => null);
     res.setHeader("Content-Type", "application/json");
     res.setHeader("Access-Control-Allow-Origin", "*");
-    res.end(JSON.stringify({ ok: true, peers, budget, name: config?.self?.name ?? "H1" }));
+    res.end(JSON.stringify({ ok: true, peers, budget, name: config?.this_node?.name ?? "H1" }));
     return;
   }
 
@@ -639,7 +638,7 @@ async function handleRequest(
 
       const contextSummary = await loadContextSummary(targetPeer.name).catch(() => undefined);
       const msg = createTaskMessage({
-        from: config.self?.name ?? "h1",
+        from: config.this_node?.name ?? "h1",
         to: targetPeer.name,
         objective: objective.trim(),
         constraints: [],
@@ -647,8 +646,8 @@ async function handleRequest(
       });
 
       const taskState = await createTaskState({
-        id: msg.task_id,
-        from: config.self?.name ?? "h1",
+        id: msg.id,
+        from: config.this_node?.name ?? "h1",
         to: targetPeer.name,
         objective: objective.trim(),
         constraints: [],
@@ -659,7 +658,7 @@ async function handleRequest(
       const port = targetPeer.gateway_port ?? 18789;
       const token = targetPeer.gateway_token ?? "";
       withRetry(
-        () => wakeAgent({ host: ip, port, token, message: JSON.stringify(msg) }),
+        () => wakeAgent({ url: `ws://${ip}:${port}`, token, text: JSON.stringify(msg) }),
         { maxAttempts: 3, baseDelayMs: 2000, maxDelayMs: 15000, jitter: true }
       ).catch(() => {
         // Non-fatal: task was persisted, peer may be offline

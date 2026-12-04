@@ -25,8 +25,6 @@ import { randomUUID } from "node:crypto";
 import { loadConfig } from "../config/store.ts";
 import {
   wakeAgent,
-  createTaskMessage,
-  loadContextSummary,
   withRetry,
   checkGatewayHealth,
 } from "@cofounder/core";
@@ -192,8 +190,11 @@ export async function pipeline(spec: string | undefined, opts: PipelineOptions =
     const stepStart = Date.now();
 
     // Health check
+    const peerPort = peerConfig.gateway_port ?? 18789;
+    const gwHealthUrl = `http://${peerConfig.tailscale_ip}:${peerPort}/health`;
     try {
-      await checkGatewayHealth(peerConfig.gateway_url, peerConfig.gateway_token);
+      const healthy = await checkGatewayHealth(gwHealthUrl);
+      if (!healthy) throw new Error("gateway returned unhealthy");
     } catch (e) {
       const err = `Gateway unreachable: ${(e as Error).message}`;
       stepResults.push({
@@ -213,29 +214,28 @@ export async function pipeline(spec: string | undefined, opts: PipelineOptions =
     }
 
     // Create task state + wake peer
-    let taskState;
     let taskId = "";
     try {
-      const contextSummary = await loadContextSummary(config.identity.name);
-      taskState = await createTaskState({
-        id: randomUUID(),
-        peer: step.peer,
-        task: resolvedTask,
-      });
-      taskId = taskState.id;
-
-      const wakeText = createTaskMessage({
-        from: config.identity.name,
-        taskId,
-        task: resolvedTask,
-        contextSummary,
-        pipelineId,
-        pipelineStep: i + 1,
-        pipelineTotalSteps: def.steps.length,
+      taskId = randomUUID();
+      await createTaskState({
+        id: taskId,
+        from: config.this_node.name,
+        to: step.peer,
+        objective: resolvedTask,
+        constraints: [],
       });
 
       await withRetry(
-        () => wakeAgent(peerConfig.gateway_url, peerConfig.gateway_token, wakeText),
+        async () => {
+          const res = await wakeAgent({
+            url: `ws://${peerConfig.tailscale_ip}:${peerPort}`,
+            token: peerConfig.gateway_token!,
+            text: `[Pipeline ${pipelineId} step ${i + 1}/${def.steps.length}] ${resolvedTask}`,
+            mode: "now",
+          });
+          if (!res.ok) throw new Error(res.error ?? "delivery failed");
+          return res;
+        },
         SEND_RETRY_OPTS,
       );
     } catch (e) {
