@@ -159,7 +159,7 @@ describe("cofounder chat — happy path", () => {
     mockStartStreamServer.mockResolvedValue({
       url: "http://test-stream",
       token: "stream-token",
-      onChunk: vi.fn(),
+      on: vi.fn(),
       close: vi.fn(),
     });
     console.log = vi.fn();
@@ -250,7 +250,7 @@ describe("cofounder chat — .context and .clear commands", () => {
     mockStartStreamServer.mockResolvedValue({
       url: "http://test-stream",
       token: "stream-token",
-      onChunk: vi.fn(),
+      on: vi.fn(),
       close: vi.fn(),
     });
     console.log = vi.fn();
@@ -395,7 +395,7 @@ describe("cofounder chat — WOL wake path", () => {
     mockStartStreamServer.mockResolvedValue({
       url: "http://test-stream",
       token: "stream-token",
-      onChunk: vi.fn(),
+      on: vi.fn(),
       close: vi.fn(),
     });
     console.log = vi.fn();
@@ -549,7 +549,7 @@ describe("cofounder chat — --no-context flag", () => {
     mockStartStreamServer.mockResolvedValue({
       url: "http://test-stream",
       token: "stream-token",
-      onChunk: vi.fn(),
+      on: vi.fn(),
       close: vi.fn(),
     });
     console.log = vi.fn();
@@ -608,7 +608,7 @@ describe("cofounder chat — context carry-over", () => {
     mockStartStreamServer.mockResolvedValue({
       url: "http://test-stream",
       token: "stream-token",
-      onChunk: vi.fn(),
+      on: vi.fn(),
       close: vi.fn(),
     });
     console.log = vi.fn();
@@ -677,7 +677,7 @@ describe("cofounder chat — --peer option", () => {
     mockStartStreamServer.mockResolvedValue({
       url: "http://test-stream",
       token: "stream-token",
-      onChunk: vi.fn(),
+      on: vi.fn(),
       close: vi.fn(),
     });
     console.log = vi.fn();
@@ -735,7 +735,7 @@ describe("cofounder chat — session summary", () => {
     mockStartStreamServer.mockResolvedValue({
       url: "http://test-stream",
       token: "stream-token",
-      onChunk: vi.fn(),
+      on: vi.fn(),
       close: vi.fn(),
     });
     console.log = vi.fn();
@@ -806,7 +806,7 @@ describe("cofounder chat — timeout path", () => {
     mockStartStreamServer.mockResolvedValue({
       url: "http://test-stream",
       token: "stream-token",
-      onChunk: vi.fn(),
+      on: vi.fn(),
       close: vi.fn(),
     });
     console.log = vi.fn();
@@ -869,7 +869,7 @@ describe("cofounder chat — turn failure recovery", () => {
     mockStartStreamServer.mockResolvedValue({
       url: "http://test-stream",
       token: "stream-token",
-      onChunk: vi.fn(),
+      on: vi.fn(),
       close: vi.fn(),
     });
     console.log = vi.fn();

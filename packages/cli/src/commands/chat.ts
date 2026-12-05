@@ -122,13 +122,23 @@ async function sendTurn(
   turnIdx: number,
   timeoutSec: number,
 ): Promise<TurnResult | null> {
-  const msg = createTaskMessage(config.this_node.name, peer.name, task, {
+  const msg = createTaskMessage(config!.this_node.name, peer.name, {
+    objective: task,
+    constraints: [],
+    attachments: [],
+  }, {
     context_summary: contextSummary ?? undefined,
     turn: turnIdx,
   });
 
   // Write task state
-  await createTaskState(msg);
+  await createTaskState({
+    id: msg.id,
+    from: msg.from,
+    to: msg.to,
+    objective: task,
+    constraints: [],
+  });
 
   // Start result webhook server (requires gateway token for auth)
   let webhookUrl: string | null = null;
@@ -180,7 +190,6 @@ async function sendTurn(
     wakeLines.push(
       ``,
       `HH-Stream-URL: ${streamHandle.url}`,
-      `HH-Stream-Token: ${streamHandle.token}`,
     );
   }
 
@@ -190,13 +199,15 @@ async function sendTurn(
   await updateTaskState(msg.id, { status: "running" });
 
   const t0 = Date.now();
+  const port = peer.gateway_port ?? 18789;
 
   // Ensure peer is awake
   const reachable = await pingPeer(peer.tailscale_ip, 5000);
   if (!reachable) {
     if (peer.wol?.mac) {
       process.stdout.write(pc.dim("  ⚡ H2 is offline — sending WOL magic packet…\n"));
-      const woke = await wakeAndWait(peer, WAKE_TIMEOUT_ATTEMPTS, WAKE_POLL_MS);
+      const wolCfg = { mac: peer.wol.mac, broadcastIP: peer.wol.broadcast_ip ?? "255.255.255.255" };
+      const woke = await wakeAndWait(wolCfg, peer.tailscale_ip, `http://${peer.tailscale_ip}:${port}/health`, { maxAttempts: WAKE_TIMEOUT_ATTEMPTS, pollIntervalMs: WAKE_POLL_MS });
       if (!woke) {
         console.log(pc.red("  ✗ H2 didn't wake in time."));
         await updateTaskState(msg.id, { status: "failed" });
@@ -210,7 +221,6 @@ async function sendTurn(
   }
 
   // Check gateway
-  const port = peer.gateway_port ?? 18789;
   const gatewayAlive = await checkGatewayHealth(`http://${peer.tailscale_ip}:${port}/health`);
   if (!gatewayAlive) {
     console.log(pc.red(`  ✗ ${peer.name} gateway is not responding.`));
@@ -219,7 +229,12 @@ async function sendTurn(
   }
 
   // Send to peer
-  const sent = await wakeAgent(peer, wakeText);
+  const sent = await wakeAgent({
+    url: `ws://${peer.tailscale_ip}:${port}`,
+    token: peer.gateway_token!,
+    text: wakeText,
+    mode: "now",
+  });
   if (!sent.ok) {
     console.log(pc.red(`  ✗ Failed to send to ${peer.name}: ${sent.error}`));
     await updateTaskState(msg.id, { status: "failed" });
@@ -229,10 +244,9 @@ async function sendTurn(
   // Stream partial output while waiting
   if (streamHandle) {
     process.stdout.write(pc.dim(`\n  ${peer.name} is working`));
-    const chunkCb = (chunk: string) => {
+    streamHandle.on("chunk", (chunk: string) => {
       process.stdout.write(chunk);
-    };
-    streamHandle.onChunk(chunkCb);
+    });
   }
 
   // Wait for result (webhook first, then poll)
@@ -250,12 +264,11 @@ async function sendTurn(
       status: "completed",
       result: {
         output: webhookResult.output ?? "",
-        error: null,
+        success: true,
         artifacts: webhookResult.artifacts ?? [],
         tokens_used: webhookResult.tokens_used ?? 0,
         cost_usd: webhookResult.cost_usd ?? 0,
         duration_ms: durationMs,
-        context_summary: webhookResult.context_summary ?? null,
       },
     });
 
@@ -286,7 +299,7 @@ async function sendTurn(
         output: state.result.output ?? "",
         tokensUsed: state.result.tokens_used ?? 0,
         costUsd: state.result.cost_usd ?? 0,
-        contextSummary: state.result.context_summary ?? null,
+        contextSummary: null,
         durationMs,
       };
     }
@@ -311,6 +324,10 @@ async function sendTurn(
 
 export async function chat(opts: ChatOptions): Promise<void> {
   const config = await loadConfig();
+  if (!config) {
+    console.error("No config found. Run cofounder onboard first.");
+    process.exit(1);
+  }
   const peer = getPeer(config, opts.peer);
   const timeoutSec = Number(opts.timeout ?? TURN_TIMEOUT_DEFAULT);
   const noContext = opts.noContext ?? false;
