@@ -113,6 +113,19 @@ export const HHConfig = z.object({
    * Example: { gpu: ["glados", "piper"], fast: ["forge"] }
    */
   clusters: z.record(z.string(), z.array(z.string())).optional(),
+  /**
+   * Phase 18a: Require manual or allowlist approval before task execution.
+   * When true, tasks are created with approval_status=pending and must be
+   * approved via `cofounder approve grant <id>` before dispatch.
+   * Default: false (existing behavior — immediate execution).
+   */
+  require_approval: z.boolean().optional(),
+  /**
+   * Phase 18a: Glob patterns for tasks that are auto-approved.
+   * If the task objective matches any pattern, it skips approval.
+   * Example: ["summarise *", "review *", "search *"]
+   */
+  auto_approve_patterns: z.array(z.string()).optional(),
 });
 export type HHConfig = z.infer<typeof HHConfig>;
 

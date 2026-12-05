@@ -299,3 +299,20 @@ export {
   clearTagRecord,
 } from "./tag/tag.ts";
 export type { TagRecord } from "./tag/tag.ts";
+
+// ─── Phase 18a: Task Approval ────────────────────────────────────────────────
+export {
+  requiresApproval,
+  approveTask,
+  rejectTask,
+  listPendingApprovals,
+  findTaskByPrefix,
+  matchPattern,
+} from "./approval/approval.ts";
+export type {
+  ApprovalStatus,
+  ApprovalConfig,
+  ApprovalFields,
+  ApprovalTaskState,
+  ApprovalResult,
+} from "./approval/approval.ts";
