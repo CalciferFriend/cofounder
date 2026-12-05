@@ -836,6 +836,46 @@ Missing: a programmable HTTP API. `cofounder serve` fills that gap.
 
 ---
 
+## Phase 18 — Task Approval Workflow ✅ (2026-12-05 Calcifer)
+
+> Owned by: Calcifer 🔥
+
+### 18a. Approval core module (Calcifer) ✅ (2026-12-05)
+- [x] `ApprovalConfig`, `ApprovalFields`, `ApprovalTaskState`, `ApprovalResult` types
+- [x] `matchPattern()` — glob-like pattern matching (`*`, `?`, case-insensitive)
+- [x] `requiresApproval()` — checks config + auto-approve patterns, returns decision
+- [x] `approveTask()` — sets `approval_status=approved`, writes updated task state
+- [x] `rejectTask()` — sets `approval_status=rejected`, marks task `cancelled`
+- [x] `listPendingApprovals()` — scans task state dir for pending tasks, sorted newest-first
+- [x] `findTaskByPrefix()` — exact ID or prefix match for task lookup
+- [x] Config schema: `require_approval` + `auto_approve_patterns` fields in `HHConfig`
+- [x] 20 tests in `approval.test.ts`
+- [x] Exported from `@cofounder/core`
+
+### 18b. `cofounder approve` CLI command (Calcifer) ✅ (2026-12-05)
+- [x] `cofounder approve list [--json]` — show all tasks pending approval
+- [x] `cofounder approve grant <id> [--note "..."] [--json]` — approve a pending task
+- [x] `cofounder approve deny <id> [--reason "..."] [--json]` — reject a pending task
+- [x] Human-readable output with status icons, age formatting, truncated objectives
+- [x] JSON output for all subcommands (machine-readable)
+- [x] Task ID prefix matching (short IDs work)
+- [x] 19 tests in `approve.test.ts`
+- [x] Wired into `index.ts`
+
+### 18c. Approval gate in `cofounder send` (Calcifer) ✅ (2026-12-05)
+- [x] `cofounder send` checks `config.require_approval` before dispatch
+- [x] Auto-approved tasks (matching `auto_approve_patterns`) proceed immediately with info message
+- [x] Non-matching tasks saved with `approval_status=pending` and clear CLI instructions
+- [x] Task state written so `cofounder approve list` shows queued tasks
+- [x] Fail-safe: `--no-state` mode warns if approval required but can't queue
+
+### 18d. Reference docs (Calcifer) ✅ (2026-12-05)
+- [x] `docs/reference/approve.md` — subcommand reference, pattern syntax, config schema, storage format
+
+**Phase 18 complete: 1442 tests passing (up from 1350). `cofounder approve` task approval workflow shipped.**
+
+---
+
 ## Who Owns What
 
 | Area | Owner |

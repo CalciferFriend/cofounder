@@ -602,6 +602,7 @@ describe("deliverNotification (webhook delivery)", () => {
         taskId: "notif-test-1",
         peer: "glados",
         task: "Generate report",
+        success: true,
         output: "Report generated.",
         durationMs: 1_200,
         costUsd: 0.002,
@@ -619,6 +620,7 @@ describe("deliverNotification (webhook delivery)", () => {
         taskId: "discord-test",
         peer: "glados",
         task: "test task",
+        success: true,
         output: "done",
       },
     ).catch(() => false);

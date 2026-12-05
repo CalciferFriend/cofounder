@@ -135,6 +135,7 @@ describe("CofounderMessage discriminated union", () => {
     const msg = createTaskMessage("Calcifer", "GLaDOS", {
       objective: "list running Ollama models",
       constraints: ["json output only"],
+      attachments: [],
     });
     expect(msg.id).toBeTruthy();
     expect(msg.timestamp).toBeTruthy();

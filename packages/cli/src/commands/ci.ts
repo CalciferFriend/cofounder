@@ -112,9 +112,14 @@ export async function ci(task: string, opts: CiOptions = {}) {
     const peerPort = peer.gateway_port ?? 18789;
     const isOnline = await pingPeer(peer.tailscale_hostname).catch(() => false);
 
-    if (!isOnline && peer.wol_enabled) {
+    if (!isOnline && peer.wol_enabled && peer.wol_mac) {
       // WOL wake (silent)
-      await wakeAndWait(config, peer).catch(() => {
+      const peerPort = peer.gateway_port ?? 18789;
+      await wakeAndWait(
+        { mac: peer.wol_mac, broadcastIP: peer.wol_broadcast ?? "255.255.255.255" },
+        peer.tailscale_ip,
+        `http://${peer.tailscale_ip}:${peerPort}/health`,
+      ).catch(() => {
         if (opts.json) {
           console.log(JSON.stringify({ ok: false, error: "Failed to wake peer" }, null, 2));
         } else {
@@ -153,6 +158,7 @@ export async function ci(task: string, opts: CiOptions = {}) {
     const msg = createTaskMessage(config.this_node.name, peer.name, {
       objective: task,
       constraints: [],
+      attachments: [],
     });
 
     // Write task state
@@ -192,7 +198,7 @@ export async function ci(task: string, opts: CiOptions = {}) {
     const timeoutMs = parseInt(timeoutSeconds, 10) * 1000;
     const startTime = Date.now();
 
-    const result = await pollTaskCompletion(msg.id, timeoutMs);
+    const result = await pollTaskCompletion(msg.id, { timeoutMs });
 
     if (!result) {
       if (opts.json) {
@@ -207,10 +213,10 @@ export async function ci(task: string, opts: CiOptions = {}) {
 
     // Format output
     const output = formatCiOutput({
-      ok: result.success,
+      ok: result.result?.success ?? false,
       task_id: msg.id,
-      result: result.output ?? "",
-      cost_usd: result.cost_usd ?? 0,
+      result: result.result?.output ?? "",
+      cost_usd: result.result?.cost_usd ?? 0,
       duration_ms: durationMs,
     });
 

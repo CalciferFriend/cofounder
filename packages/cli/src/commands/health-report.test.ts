@@ -37,28 +37,32 @@ import { verifyAuditChain, readAuditLog, pingPeer, checkGatewayHealth } from "@c
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
+import type { TaskStatus } from "../state/tasks.ts";
+import type { BudgetSummary } from "../state/budget.ts";
+
 function makeTask(overrides: Partial<{
   id: string;
   to: string;
-  status: string;
+  status: TaskStatus;
   cost_usd: number;
   duration_ms: number;
   created_at: string;
 }> = {}) {
   const now = overrides.created_at ?? new Date().toISOString();
+  const status: TaskStatus = overrides.status ?? "completed";
   return {
     id: overrides.id ?? "task-1",
     from: "calcifer",
     to: overrides.to ?? "glados",
     objective: "test task",
-    constraints: [],
-    status: overrides.status ?? "completed",
+    constraints: [] as string[],
+    status,
     created_at: now,
     updated_at: now,
     result: {
       output: "done",
-      success: overrides.status !== "failed",
-      artifacts: [],
+      success: status !== "failed",
+      artifacts: [] as string[],
       tokens_used: 500,
       duration_ms: overrides.duration_ms ?? 1000,
       cost_usd: overrides.cost_usd ?? 0.002,
@@ -66,13 +70,17 @@ function makeTask(overrides: Partial<{
   };
 }
 
-function makeBudgetSummary(overrides: Record<string, unknown> = {}) {
+function makeBudgetSummary(overrides: Partial<BudgetSummary> = {}): BudgetSummary {
   return {
     window: "week",
+    tasks: [],
     cloud_cost_usd: 0.05,
-    local_cost_usd: 0.0,
     total_cost_usd: 0.05,
-    local_savings_estimate_usd: 0.0,
+    local_tokens: 0,
+    estimated_cloud_savings_usd: 0.0,
+    completed: 0,
+    failed: 0,
+    pending: 0,
     total_tokens: 5000,
     ...overrides,
   };
@@ -215,10 +223,10 @@ describe("buildHealthReport", () => {
 
   it("reports broken audit chain", async () => {
     vi.mocked(readAuditLog).mockResolvedValue([{} as any]);
-    vi.mocked(verifyAuditChain).mockResolvedValue({ ok: false, brokenAt: "entry-42" });
+    vi.mocked(verifyAuditChain).mockResolvedValue({ ok: false, brokenAt: 42 });
     const report = await buildHealthReport({ days: 7 });
     expect(report.audit_chain_ok).toBe(false);
-    expect(report.audit_broken_at).toBe("entry-42");
+    expect(report.audit_broken_at).toBe("42");
   });
 
   it("skips audit verification when verifyAudit=false", async () => {
@@ -280,7 +288,7 @@ describe("buildHealthReport", () => {
     });
 
     it("flags audit_broken anomaly", async () => {
-      vi.mocked(verifyAuditChain).mockResolvedValue({ ok: false, brokenAt: "abc" });
+      vi.mocked(verifyAuditChain).mockResolvedValue({ ok: false, brokenAt: 3 });
       vi.mocked(readAuditLog).mockResolvedValue([{} as any]);
       const report = await buildHealthReport({ days: 7 });
       const a = report.anomalies.find((x) => x.kind === "audit_broken");

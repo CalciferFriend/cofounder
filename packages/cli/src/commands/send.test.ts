@@ -34,15 +34,15 @@ const {
 } = vi.hoisted(() => ({
   mockPingPeer: vi.fn(async () => true),
   mockCheckGatewayHealth: vi.fn(async () => true),
-  mockWakeAgent: vi.fn(async () => ({ ok: true })),
-  mockCheckBudget: vi.fn(async () => ({
+  mockWakeAgent: vi.fn(async (): Promise<{ ok: boolean; error?: string }> => ({ ok: true })),
+  mockCheckBudget: vi.fn(async (): Promise<{ allowed: boolean; reason?: string; spent_today: number; spent_month: number; limit: number; limit_type: "daily" | "monthly" | "none" }> => ({
     allowed: true,
     spent_today: 0,
     spent_month: 0,
     limit: 0,
-    limit_type: "none" as const,
+    limit_type: "none",
   })),
-  mockBroadcastNotification: vi.fn(async () => undefined),
+  mockBroadcastNotification: vi.fn(async (_event: string, _payload?: Record<string, unknown>) => undefined),
   mockDeliverNotification: vi.fn(async () => true),
   mockSuggestRouting: vi.fn(() => "h2-cloud"),
   mockCreateTaskMessage: vi.fn(() => ({
@@ -56,7 +56,7 @@ const {
   mockWithRetry: vi.fn(async (fn: () => Promise<unknown>) => fn()),
   mockSetRetryState: vi.fn(async () => undefined),
   mockClearRetryState: vi.fn(async () => undefined),
-  mockCronRetryDecisionAsync: vi.fn(async () => "send" as const),
+  mockCronRetryDecisionAsync: vi.fn(async (): Promise<"send" | "skip" | "retry" | "backoff"> => "send"),
   mockLoadAttachments: vi.fn(async () => ({ attachments: [], warnings: [], errors: [] })),
   mockAppendAuditEntry: vi.fn(async () => undefined),
 }));
@@ -280,7 +280,7 @@ describe("Phase 12b — task_sent broadcast", () => {
     );
     expect(call).toBeDefined();
     expect(call![1]).toHaveProperty("timestamp");
-    expect(typeof call![1].timestamp).toBe("string");
+    expect(typeof call![1]!.timestamp).toBe("string");
   });
 
   it("does NOT broadcast task_sent when delivery fails", async () => {
@@ -381,7 +381,7 @@ describe("Phase 12 — regression: existing behavior preserved", () => {
   });
 
   it("respects --force flag to bypass cron guard", async () => {
-    mockCronRetryDecisionAsync.mockResolvedValue("skip" as const);
+    mockCronRetryDecisionAsync.mockResolvedValue("skip");
     await send("task", { force: true });
     expect(mockWakeAgent).toHaveBeenCalledOnce();
   });

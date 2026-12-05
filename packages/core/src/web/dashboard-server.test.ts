@@ -40,7 +40,7 @@ describe("startDashboard", () => {
     const res = await fetch(`${server.url}/api/tasks`);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("application/json");
-    const data = await res.json();
+    const data = await res.json() as Record<string, unknown>;
     expect(data).toHaveProperty("ok");
     expect(data).toHaveProperty("tasks");
     expect(Array.isArray(data.tasks)).toBe(true);
@@ -50,7 +50,7 @@ describe("startDashboard", () => {
     server = await startDashboard(4448);
     const res = await fetch(`${server.url}/api/audit`);
     expect(res.status).toBe(200);
-    const data = await res.json();
+    const data = await res.json() as Record<string, unknown>;
     expect(data).toHaveProperty("ok");
     expect(data).toHaveProperty("entries");
     expect(Array.isArray(data.entries)).toBe(true);
@@ -60,7 +60,7 @@ describe("startDashboard", () => {
     server = await startDashboard(4449);
     const res = await fetch(`${server.url}/api/stats`);
     expect(res.status).toBe(200);
-    const data = await res.json();
+    const data = await res.json() as Record<string, unknown>;
     expect(data).toHaveProperty("ok");
     expect(data).toHaveProperty("budget");
   });
@@ -69,7 +69,7 @@ describe("startDashboard", () => {
     server = await startDashboard(4450);
     const res = await fetch(`${server.url}/api/peers`);
     expect(res.status).toBe(200);
-    const data = await res.json();
+    const data = await res.json() as Record<string, unknown>;
     expect(data).toHaveProperty("ok");
     expect(data).toHaveProperty("peers");
     expect(Array.isArray(data.peers)).toBe(true);

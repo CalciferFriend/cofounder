@@ -4,7 +4,7 @@
  * Phase 8b — Calcifer ✅ (2026-03-15)
  */
 
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { writeFileSync, mkdirSync, rmSync, existsSync } from "node:fs";

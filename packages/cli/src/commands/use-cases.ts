@@ -202,7 +202,7 @@ export async function useCasesInit(name: string, opts: { force?: boolean }) {
   p.log.success(`Copied README → ${targetReadmePath}`);
 
   // Check for example files
-  const exampleFiles: string[] = [];
+  const exampleFiles: { source: string; relative: string }[] = [];
 
   function scanForExamples(dir: string, prefix = "") {
     const items = readdirSync(dir);

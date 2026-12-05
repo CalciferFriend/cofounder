@@ -866,7 +866,7 @@ program
   .option("--watch", "Re-sync automatically on local file changes")
   .option("--watch-interval <ms>", "Debounce interval for --watch mode (default: 1000ms)")
   .action(
-    (
+    async (
       localPath: string,
       opts: {
         dest?: string;
@@ -876,15 +876,16 @@ program
         watch?: boolean;
         watchInterval?: string;
       },
-    ) =>
-      sync(localPath, {
+    ) => {
+      await sync(localPath, {
         dest: opts.dest,
         peer: opts.peer,
         dryRun: opts.dryRun,
         delete: opts.delete,
         watch: opts.watch,
         watchIntervalMs: opts.watchInterval ? parseInt(opts.watchInterval, 10) : undefined,
-      }),
+      });
+    },
   );
 
 // ── cofounder clusters / cofounder cluster ──────────────────────────────────────────────────

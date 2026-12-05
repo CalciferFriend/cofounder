@@ -152,9 +152,9 @@ export async function buildHealthReport(opts: HealthReportOptions): Promise<Heal
   // ── Cost ───────────────────────────────────────────────────────────────────
   const budgetSummary = await buildBudgetSummary(days === 7 ? "week" : days === 1 ? "today" : "month");
   const cloud_cost_usd = budgetSummary.cloud_cost_usd;
-  const local_cost_usd = budgetSummary.local_cost_usd;
+  const local_cost_usd = budgetSummary.total_cost_usd - budgetSummary.cloud_cost_usd;
   const total_cost_usd = budgetSummary.total_cost_usd;
-  const local_savings_usd = budgetSummary.local_savings_estimate_usd ?? 0;
+  const local_savings_usd = budgetSummary.estimated_cloud_savings_usd ?? 0;
   const total_tokens = budgetSummary.total_tokens;
 
   // ── Per-peer breakdown ─────────────────────────────────────────────────────
@@ -216,7 +216,7 @@ export async function buildHealthReport(opts: HealthReportOptions): Promise<Heal
       audit_entries = entries.length;
       audit_chain_ok = verify.ok;
       if (!verify.ok && verify.brokenAt) {
-        audit_broken_at = verify.brokenAt;
+        audit_broken_at = String(verify.brokenAt);
       }
     } catch {
       // Audit log may not exist on fresh installs — not an error

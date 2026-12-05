@@ -175,7 +175,7 @@ describe("buildBudgetSummary — cloud tokens + costs", () => {
       makeTask({
         result: { output: "ok", success: true, artifacts: [], tokens_used: 3000 },
         routing_hint: "local",
-      } as TaskState & { model?: string }),
+      }),
     ]);
 
     // Inject model on the task to simulate ollama routing
@@ -188,7 +188,7 @@ describe("buildBudgetSummary — cloud tokens + costs", () => {
           result: { output: "ok", success: true, artifacts: [], tokens_used: 3000 },
         }),
         model: "ollama/llama3",
-      } as TaskState & { model?: string },
+      } as unknown as TaskState,
     ]);
 
     const summary = await buildBudgetSummary("all");

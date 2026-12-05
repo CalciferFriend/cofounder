@@ -81,11 +81,11 @@ async function detectRemoteAdapters(
       : `node -e '${nodeScript.replace(/'/g, "'\\''")}'`;
 
     const output = await sshExec(ssh, cmd, 15_000);
-    return output
+    return output.stdout
       .trim()
       .split("\n")
       .filter(Boolean)
-      .map((line) => {
+      .map((line: string) => {
         try { return JSON.parse(line) as NetworkAdapter; } catch { return null; }
       })
       .filter(Boolean) as NetworkAdapter[];

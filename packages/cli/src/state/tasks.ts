@@ -24,6 +24,8 @@ const STATE_DIR = join(homedir(), ".cofounder", "state", "tasks");
 
 export type TaskStatus = "pending" | "running" | "completed" | "failed" | "timeout" | "cancelled";
 
+export type ApprovalStatus = "pending" | "approved" | "rejected";
+
 export interface TaskState {
   id: string;
   from: string;
@@ -35,6 +37,14 @@ export interface TaskState {
   updated_at: string;
   result: TaskResult | null;
   routing_hint?: string;
+  /** Phase 18a: approval status (only set when require_approval is enabled) */
+  approval_status?: ApprovalStatus;
+  /** Phase 18a: when approval was requested (ISO timestamp) */
+  approval_requested_at?: string;
+  /** Phase 18a: how the task was approved */
+  approved_by?: "manual" | "allowlist" | "auto";
+  /** Phase 18a: reason for rejection (if rejected) */
+  rejection_reason?: string;
 }
 
 export interface TaskResult {

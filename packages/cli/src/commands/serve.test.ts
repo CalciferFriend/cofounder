@@ -83,7 +83,7 @@ import { getAllPeers, findPeerByName } from "../peers/select.ts";
 import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 
-// ─── Test helpers ─────────────────────────────────────────────────────────────
+//─── Test helpers ─────────────────────────────────────────────────────────────
 
 const TEST_TOKEN = "test-token-abc123";
 const TEST_PORT = 13848 + Math.floor(Math.random() * 1000);
@@ -232,7 +232,7 @@ describe("cofounder serve — no-auth endpoints", () => {
   it("GET /health returns ok without token", async () => {
     const res = await fetch(`${BASE_URL}/health`);
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body: any = await res.json();
     expect(body.ok).toBe(true);
     expect(body.service).toBe("cofounder");
     expect(body.version).toBe("1.0");
@@ -241,7 +241,7 @@ describe("cofounder serve — no-auth endpoints", () => {
   it("GET / returns API root without token", async () => {
     const res = await fetch(`${BASE_URL}/`);
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body: any = await res.json();
     expect(body.service).toBe("cofounder");
     expect(Array.isArray(body.endpoints)).toBe(true);
     expect(body.endpoints).toContain("GET /health");
@@ -251,7 +251,7 @@ describe("cofounder serve — no-auth endpoints", () => {
   it("GET /openapi.json returns OpenAPI 3.1 spec without token", async () => {
     const res = await fetch(`${BASE_URL}/openapi.json`);
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body: any = await res.json();
     expect(body.openapi).toBe("3.1.0");
     expect(body.info.title).toBe("cofounder REST API");
     expect(body.paths["/tasks"]).toBeDefined();
@@ -263,7 +263,7 @@ describe("cofounder serve — no-auth endpoints", () => {
 
   it("openapi spec lists all expected endpoints", async () => {
     const res = await fetch(`${BASE_URL}/openapi.json`);
-    const body = await res.json();
+    const body: any = await res.json();
     const paths = Object.keys(body.paths);
     expect(paths).toContain("/peers");
     expect(paths).toContain("/peers/{name}");
@@ -283,7 +283,7 @@ describe("cofounder serve — authentication", () => {
   it("returns 401 without token on protected endpoint", async () => {
     const res = await get("/peers", null);
     expect(res.status).toBe(401);
-    const body = await res.json();
+    const body: any = await res.json();
     expect(body.error).toBe("Unauthorized");
     expect(body.hint).toContain("X-HH-Token");
   });
@@ -308,7 +308,7 @@ describe("cofounder serve — GET /peers", () => {
   it("returns list of configured peers", async () => {
     const res = await get("/peers");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body: any = await res.json();
     expect(Array.isArray(body)).toBe(true);
     expect(body[0].name).toBe("glados");
     expect(body[0].gateway_port).toBe(18789);
@@ -317,7 +317,7 @@ describe("cofounder serve — GET /peers", () => {
   it("GET /peers/:name returns specific peer", async () => {
     const res = await get("/peers/glados");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body: any = await res.json();
     expect(body.name).toBe("glados");
   });
 
@@ -332,7 +332,7 @@ describe("cofounder serve — GET /status", () => {
   it("returns gateway health and ping per peer", async () => {
     const res = await get("/status");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body: any = await res.json();
     expect(Array.isArray(body)).toBe(true);
     expect(body[0].name).toBe("glados");
     expect(body[0].gateway_healthy).toBe(true);
@@ -344,7 +344,7 @@ describe("cofounder serve — GET /status", () => {
     vi.mocked(checkGatewayHealth).mockRejectedValueOnce(new Error("timeout"));
     const res = await get("/status");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body: any = await res.json();
     expect(body[0].gateway_healthy).toBe(false);
   });
 });
@@ -353,7 +353,7 @@ describe("cofounder serve — GET /tasks", () => {
   it("returns task list", async () => {
     const res = await get("/tasks");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body: any = await res.json();
     expect(Array.isArray(body)).toBe(true);
     expect(body[0].id).toBe("task-abc-123");
     expect(body[0].status).toBe("completed");
@@ -365,14 +365,14 @@ describe("cofounder serve — GET /tasks", () => {
     ] as never);
     const res = await get("/tasks?status=completed");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body: any = await res.json();
     expect(body).toHaveLength(0); // mock returns failed, filter is completed
   });
 
   it("filters by peer", async () => {
     const res = await get("/tasks?peer=glados");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body: any = await res.json();
     expect(body.length).toBeGreaterThanOrEqual(0); // glados matches
   });
 
@@ -384,7 +384,7 @@ describe("cofounder serve — GET /tasks", () => {
     ] as never);
     const res = await get("/tasks?limit=2");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body: any = await res.json();
     expect(body).toHaveLength(2);
   });
 });
@@ -393,7 +393,7 @@ describe("cofounder serve — GET /tasks/:id", () => {
   it("returns a specific task by full ID", async () => {
     const res = await get("/tasks/task-abc-123");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body: any = await res.json();
     expect(body.id).toBe("task-abc-123");
     expect(body.result.output).toBe("done");
   });
@@ -409,7 +409,7 @@ describe("cofounder serve — POST /tasks", () => {
   it("sends a task and returns task_id", async () => {
     const res = await post("/tasks", { task: "generate an image" });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body: any = await res.json();
     expect(body.ok).toBe(true);
     expect(body.task_id).toBe("new-task-id");
     expect(body.peer).toBe("glados");
@@ -419,7 +419,7 @@ describe("cofounder serve — POST /tasks", () => {
   it("returns 400 when task field missing", async () => {
     const res = await post("/tasks", { peer: "glados" });
     expect(res.status).toBe(400);
-    const body = await res.json();
+    const body: any = await res.json();
     expect(body.error).toContain("task");
   });
 
@@ -442,14 +442,14 @@ describe("cofounder serve — POST /tasks", () => {
     vi.mocked(wakeAgent).mockResolvedValueOnce({ ok: false, error: "WOL failed" } as never);
     const res = await post("/tasks", { task: "hello" });
     expect(res.status).toBe(502);
-    const body = await res.json();
+    const body: any = await res.json();
     expect(body.ok).toBe(false);
   });
 
   it("wait=true polls for result", async () => {
     const res = await post("/tasks", { task: "generate an image", wait: true, timeout: 30 });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body: any = await res.json();
     expect(body.ok).toBe(true);
     expect(body.result).not.toBeNull();
     expect(body.result.output).toBe("done");
@@ -463,7 +463,7 @@ describe("cofounder serve — DELETE /tasks/:id", () => {
     ] as never);
     const res = await del("/tasks/task-abc-123");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body: any = await res.json();
     expect(body.ok).toBe(true);
     expect(body.status).toBe("cancelled");
     expect(vi.mocked(updateTaskState)).toHaveBeenCalledWith("task-abc-123", {
@@ -487,7 +487,7 @@ describe("cofounder serve — POST /broadcast", () => {
   it("broadcasts to all peers", async () => {
     const res = await post("/broadcast", { task: "run diagnostics", strategy: "all" });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body: any = await res.json();
     expect(body.broadcast_id).toBeDefined();
     expect(body.strategy).toBe("all");
     expect(Array.isArray(body.results)).toBe(true);
@@ -502,7 +502,7 @@ describe("cofounder serve — POST /broadcast", () => {
   it("strategy=first returns first_response", async () => {
     const res = await post("/broadcast", { task: "ping", strategy: "first" });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body: any = await res.json();
     expect(body.strategy).toBe("first");
     expect(body.first_response).toBeDefined();
   });
@@ -512,7 +512,7 @@ describe("cofounder serve — GET /budget", () => {
   it("returns budget summary", async () => {
     const res = await get("/budget");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body: any = await res.json();
     expect(body.total_usd).toBe(0.05);
   });
 
@@ -520,7 +520,7 @@ describe("cofounder serve — GET /budget", () => {
     vi.mocked(buildBudgetSummary).mockRejectedValueOnce(new Error("no data"));
     const res = await get("/budget");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body: any = await res.json();
     expect(body.error).toContain("No task history");
   });
 });
@@ -530,7 +530,7 @@ describe("cofounder serve — GET /capabilities", () => {
     vi.mocked(loadPeerCapabilities).mockResolvedValueOnce({ gpu: "RTX 3070 Ti" } as never);
     const res = await get("/capabilities");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body: any = await res.json();
     expect(body.gpu).toBe("RTX 3070 Ti");
   });
 
@@ -538,7 +538,7 @@ describe("cofounder serve — GET /capabilities", () => {
     vi.mocked(loadPeerCapabilities).mockRejectedValueOnce(new Error("not found"));
     const res = await get("/capabilities");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body: any = await res.json();
     expect(body.error).toContain("No cached capabilities");
   });
 });
@@ -547,7 +547,7 @@ describe("cofounder serve — POST /peers/:name/ping", () => {
   it("pings a peer and returns reachability", async () => {
     const res = await post("/peers/glados/ping", {});
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body: any = await res.json();
     expect(body.reachable).toBe(true);
     expect(body.ip).toBeDefined();
   });

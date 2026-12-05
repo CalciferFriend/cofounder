@@ -43,9 +43,8 @@ export function createDefaultContext(opts: FastOnboardOptions = {}): Partial<Wiz
     // Provider defaults (most common: Anthropic)
     provider: "anthropic",
     providerConfig: {
-      apiKey: "", // Will be prompted if not in keychain
-      model: opts.model || "claude-sonnet-4.5",
-      maxTokens: 8000,
+      kind: "anthropic",
+      model: opts.model || "claude-sonnet-4-6",
     },
 
     // Gateway bind defaults (smart defaults based on role)

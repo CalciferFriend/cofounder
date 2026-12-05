@@ -38,6 +38,7 @@
  */
 
 import { createInterface } from "node:readline";
+import { randomUUID } from "node:crypto";
 import { loadConfig } from "../config/store.ts";
 import {
   wakeAgent,
@@ -320,6 +321,7 @@ async function toolSend(args: Record<string, unknown>): Promise<McpToolResult> {
 
   // Create task state
   const taskState = await createTaskState({
+    id: randomUUID(),
     from: config.this_node.name,
     to: targetPeer.name,
     objective: task,
@@ -327,10 +329,14 @@ async function toolSend(args: Record<string, unknown>): Promise<McpToolResult> {
   });
 
   // Wake the agent
-  const gatewayUrl = `ws://${targetPeer.tailscale_ip}:${targetPeer.gateway_port ?? 18789}`;
-  const wakeResult = await wakeAgent(gatewayUrl, targetPeer.gateway_token, {
+  if (!targetPeer.gateway_token) {
+    return errorResult(`No gateway token configured for peer ${targetPeer.name}`);
+  }
+  const wakeResult = await wakeAgent({
+    url: `ws://${targetPeer.tailscale_ip}:${targetPeer.gateway_port ?? 18789}`,
+    token: targetPeer.gateway_token,
     text: task,
-    mode: "task",
+    mode: "now",
   });
 
   if (!wakeResult.ok) {
@@ -349,7 +355,7 @@ async function toolSend(args: Record<string, unknown>): Promise<McpToolResult> {
   }
 
   // Poll for result
-  const result = await pollTaskCompletion(taskState.id, timeout * 1000, 2000);
+  const result = await pollTaskCompletion(taskState.id, { timeoutMs: timeout * 1000, pollIntervalMs: 2000 });
   if (!result) {
     return textResult(
       `⏱ Task ${taskState.id} timed out after ${timeout}s.\n` +
@@ -449,7 +455,7 @@ async function toolPeers(
   const lines: string[] = [`${allPeers.length} peer(s) configured:\n`];
 
   for (const peer of allPeers) {
-    const caps = await loadPeerCapabilities(peer.name).catch(() => null);
+    const caps = await loadPeerCapabilities().catch(() => null);
     let reachable: boolean | undefined;
     if (doPing) {
       reachable = await pingPeer(peer.tailscale_ip, 5000);
@@ -465,11 +471,11 @@ async function toolPeers(
 
     if (caps) {
       if (caps.gpu?.name) lines.push(`  GPU: ${caps.gpu.name}`);
-      if (caps.ollama_models?.length) {
-        lines.push(`  Ollama: ${caps.ollama_models.length} model(s)`);
+      if (caps.ollama?.models?.length) {
+        lines.push(`  Ollama: ${caps.ollama.models.length} model(s)`);
       }
-      if (caps.skill_tags?.length) {
-        lines.push(`  Skills: ${caps.skill_tags.join(", ")}`);
+      if (caps.skills?.length) {
+        lines.push(`  Skills: ${caps.skills.join(", ")}`);
       }
     } else {
       lines.push("  Capabilities: not cached (run: cofounder capabilities fetch)");
@@ -593,16 +599,21 @@ async function toolBroadcast(
 
   const dispatchOne = async (peer: (typeof allPeers)[number]): Promise<WakeOutcome> => {
     try {
+      if (!peer.gateway_token) {
+        return { peer: peer.name, ok: false, error: `No gateway token configured for ${peer.name}` };
+      }
       const state = await createTaskState({
+        id: randomUUID(),
         from: config.this_node.name,
         to: peer.name,
         objective: task,
         constraints: [],
       });
-      const gatewayUrl = `ws://${peer.tailscale_ip}:${peer.gateway_port ?? 18789}`;
-      const result = await wakeAgent(gatewayUrl, peer.gateway_token, {
+      const result = await wakeAgent({
+        url: `ws://${peer.tailscale_ip}:${peer.gateway_port ?? 18789}`,
+        token: peer.gateway_token,
         text: task,
-        mode: "task",
+        mode: "now",
       });
       return { peer: peer.name, ok: result.ok, error: result.error, taskId: state.id };
     } catch (err) {
@@ -689,11 +700,17 @@ async function toolWake(args: Record<string, unknown>): Promise<McpToolResult> {
   }
 
   // Send WOL and wait
-  const result = await wakeAndWait(peer, timeout * 1000);
+  const gwPort = peer.gateway_port ?? 18789;
+  const woke = await wakeAndWait(
+    { mac: peer.wol_mac!, broadcastIP: peer.wol_broadcast ?? "255.255.255.255" },
+    peer.tailscale_ip,
+    `http://${peer.tailscale_ip}:${gwPort}/health`,
+    { pollIntervalMs: 2000, maxAttempts: Math.ceil((timeout * 1000) / 2000) },
+  );
 
-  if (result.ok) {
+  if (woke) {
     return textResult(
-      `✓ ${peer.name} is up! (came online in ~${Math.round((result.elapsed_ms ?? 0) / 1000)}s)\n` +
+      `✓ ${peer.name} is up!\n` +
         "You can now use hh_send to dispatch tasks.",
     );
   }

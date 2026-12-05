@@ -59,39 +59,51 @@ vi.mock("node:fs", () => ({
 
 function makePeer(name: string): PeerNodeConfig {
   return {
+    role: "h2",
     name,
-    tailscale_ip: `100.0.0.1`,
+    tailscale_hostname: name,
+    tailscale_ip: "100.0.0.1",
     ssh_user: "ubuntu",
+    ssh_key_path: "~/.ssh/id_ed25519",
+    os: "linux",
     gateway_token: `tok-${name}`,
     gateway_port: 18789,
-    gateway_url: `http://100.0.0.1:18789`,
   } as unknown as PeerNodeConfig;
 }
 
 function makeConfig(peerNames: string[] = ["glados"]): HHConfig {
   return {
-    role: "h1",
-    identity: { name: "Calcifer", emoji: "🔥", model: "claude-3-5-sonnet" },
-    peer_node: { name: peerNames[0]!, tailscale_ip: "100.0.0.1", ssh_user: "ubuntu", gateway_token: "tok", gateway_port: 18789, gateway_url: "http://100.0.0.1:18789" },
+    version: "0.1.0",
+    gateway_port: 18789,
+    this_node: { role: "h1", name: "Calcifer", tailscale_hostname: "calcifer", tailscale_ip: "100.0.0.2" },
+    peer_node: makePeer(peerNames[0]!),
     peer_nodes: peerNames.map(makePeer),
   } as unknown as HHConfig;
 }
 
-function makeCompletedState(taskId: string, output: string, tokens = 100, cost = 0.001) {
+function makeCompletedState(taskId: string, output: string, tokens = 100, cost = 0.001): tasksState.TaskState {
   return {
     id: taskId,
+    from: "Calcifer",
+    to: "glados",
+    objective: "test task",
+    constraints: [],
     status: "completed" as const,
-    result: { output, tokens_used: tokens, cost_usd: cost },
+    result: { output, success: true, artifacts: [], tokens_used: tokens, cost_usd: cost },
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   };
 }
 
-function makeFailedState(taskId: string, error: string) {
+function makeFailedState(taskId: string, error: string): tasksState.TaskState {
   return {
     id: taskId,
+    from: "Calcifer",
+    to: "glados",
+    objective: "test task",
+    constraints: [],
     status: "failed" as const,
-    result: { error },
+    result: { output: "", success: false, error, artifacts: [] },
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   };
@@ -107,10 +119,10 @@ beforeEach(() => {
 
   // Default mocks — all succeed
   vi.mocked(configStore.loadConfig).mockResolvedValue(makeConfig(["glados", "piper"]));
-  vi.mocked(coreMod.checkGatewayHealth).mockResolvedValue(undefined as never);
+  vi.mocked(coreMod.checkGatewayHealth).mockResolvedValue(true);
   vi.mocked(coreMod.wakeAgent).mockResolvedValue({ ok: true } as never);
   vi.mocked(coreMod.loadContextSummary).mockResolvedValue("");
-  vi.mocked(coreMod.createTaskMessage).mockReturnValue("wake text");
+  vi.mocked(coreMod.createTaskMessage).mockReturnValue("wake text" as never);
   vi.mocked(coreMod.withRetry).mockImplementation((fn) => fn());
   vi.mocked(peersSelect.findPeerByName).mockImplementation((_cfg, name) =>
     name === "glados" ? makePeer("glados") :
@@ -120,6 +132,7 @@ beforeEach(() => {
   vi.mocked(tasksState.createTaskState).mockImplementation(async (s) => ({
     ...s,
     status: "pending" as const,
+    result: null,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   }));
@@ -211,20 +224,14 @@ describe("multi-step pipeline", () => {
 
   it("interpolates {{previous.output}} into second step", async () => {
     let capturedTask: string | undefined;
-    vi.mocked(tasksState.createTaskState).mockImplementation(async (s) => {
-      capturedTask = s.task;
-      return { ...s, status: "pending" as const, created_at: "", updated_at: "" };
-    });
     // First call → step 1 (glados), second call → step 2 (piper)
     let callCount = 0;
     vi.mocked(tasksState.createTaskState).mockImplementation(async (s) => {
       callCount++;
-      if (callCount === 1) {
-        // step 1
-      } else {
-        capturedTask = s.task; // step 2 task (should have interpolated output)
+      if (callCount === 2) {
+        capturedTask = s.objective; // step 2 task (should have interpolated output)
       }
-      return { ...s, status: "pending" as const, created_at: "", updated_at: "" };
+      return { ...s, status: "pending" as const, result: null, created_at: "", updated_at: "" };
     });
     vi.mocked(tasksState.pollTaskCompletion).mockImplementation(async (id) =>
       makeCompletedState(id, "GENERATED_CODE"),
