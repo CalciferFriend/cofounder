@@ -74,14 +74,21 @@ beforeEach(() => {
   // Core stubs
   vi.mocked(coreMod.checkGatewayHealth).mockResolvedValue(true);
   vi.mocked(coreMod.loadContextSummary).mockResolvedValue(null);
-  vi.mocked(coreMod.createTaskMessage).mockImplementation((_from, to, payload) => ({
+  vi.mocked(coreMod.createTaskMessage).mockImplementation(((_from: string, to: string, payload: unknown) => ({
     id: `task-${to}-${Date.now()}`,
     type: "task" as const,
+    version: "0.1.0",
     from: "calcifer",
     to,
-    created_at: new Date().toISOString(),
-    payload,
-  }));
+    turn: 0,
+    timestamp: new Date().toISOString(),
+    done: false,
+    wake_required: false,
+    shutdown_after: false,
+    context_summary: null,
+    budget_remaining: null,
+    payload: payload as { objective: string; constraints: string[]; attachments: { filename: string; mime_type: string; data: string; size_bytes: number }[] },
+  })) as typeof coreMod.createTaskMessage);
   vi.mocked(coreMod.withRetry).mockImplementation(async (fn) => fn());
   vi.mocked(coreMod.wakeAgent).mockResolvedValue({ ok: true });
 

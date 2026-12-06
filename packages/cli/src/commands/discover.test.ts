@@ -45,45 +45,54 @@ function makeGist(
 }
 
 const CARD_H2_GPU: HHNodeCard = {
+  schema_version: "1.0",
+  published_at: "2026-03-12T00:00:00Z",
   name: "GLaDOS",
   emoji: "🤖",
   role: "h2",
   os: "windows",
   provider: { kind: "ollama", model: "llama3.1:8b", alias: "Ollama/LLaMA" },
   wol_supported: true,
+  tags: ["gpu", "image-gen"],
   capabilities: {
-    gpu: { available: true, name: "RTX 3070 Ti", vram_gb: 8, backend: "cuda" },
-    ollama: { available: true, models: ["llama3.1:8b"] },
+    gpu: { name: "RTX 3070 Ti", vram_gb: 8, backend: "cuda" },
+    ollama: { running: true, model_count: 1 },
     skills: ["image-gen", "code"],
   },
   description: "Home GPU rig",
 };
 
 const CARD_H1_CPU: HHNodeCard = {
+  schema_version: "1.0",
+  published_at: "2026-03-12T00:00:00Z",
   name: "Calcifer",
   emoji: "🔥",
   role: "h1",
   os: "linux",
   provider: { kind: "anthropic", model: "claude-3-opus", alias: "Claude" },
   wol_supported: false,
+  tags: [],
   capabilities: {
-    gpu: { available: false },
-    ollama: { available: false, models: [] },
+    gpu: null,
+    ollama: { running: false, model_count: 0 },
     skills: [],
   },
   description: "AWS orchestrator",
 };
 
 const CARD_H2_LINUX: HHNodeCard = {
+  schema_version: "1.0",
+  published_at: "2026-03-12T00:00:00Z",
   name: "Pi5",
   emoji: "🍓",
   role: "h2",
   os: "linux",
   provider: { kind: "ollama", model: "phi3:mini", alias: "Ollama/Phi" },
   wol_supported: false,
+  tags: ["lightweight"],
   capabilities: {
-    gpu: { available: false },
-    ollama: { available: true, models: ["phi3:mini"] },
+    gpu: null,
+    ollama: { running: true, model_count: 1 },
     skills: ["lightweight"],
   },
   description: "Raspberry Pi 5",
