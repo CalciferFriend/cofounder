@@ -93,6 +93,7 @@ import {
   profileDelete,
 } from "./commands/profile.ts";
 import { auditList, auditVerify, auditExport } from "./commands/audit.ts";
+import { approveList, approveGrant, approveDeny } from "./commands/approve.ts";
 import { ci } from "./commands/ci.ts";
 import { mcp } from "./commands/mcp.ts";
 import { ask } from "./commands/ask.ts";
@@ -1261,6 +1262,31 @@ auditCmd
   .option("--csv", "Export as CSV")
   .option("--output <path>", "Write to file instead of stdout")
   .action((opts: { json?: boolean; csv?: boolean; output?: string }) => auditExport(opts));
+
+// ── cofounder approve ────────────────────────────────────────────────────────────────
+const approveCmd = program
+  .command("approve")
+  .description("[Phase 18a] Task approval workflow — list, grant, or deny pending tasks");
+
+approveCmd
+  .command("list")
+  .description("Show tasks pending approval")
+  .option("--json", "Output as JSON")
+  .action((opts: { json?: boolean }) => approveList(opts));
+
+approveCmd
+  .command("grant <id>")
+  .description("Approve a pending task (ID or prefix)")
+  .option("--note <text>", "Approval note")
+  .option("--json", "Output as JSON")
+  .action((id: string, opts: { note?: string; json?: boolean }) => approveGrant(id, opts));
+
+approveCmd
+  .command("deny <id>")
+  .description("Reject a pending task (ID or prefix)")
+  .option("--reason <text>", "Rejection reason")
+  .option("--json", "Output as JSON")
+  .action((id: string, opts: { reason?: string; json?: boolean }) => approveDeny(id, opts));
 
 // ── cofounder ci ─────────────────────────────────────────────────────────────────────
 program

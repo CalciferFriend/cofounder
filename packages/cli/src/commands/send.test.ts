@@ -31,6 +31,8 @@ const {
   mockCronRetryDecisionAsync,
   mockLoadAttachments,
   mockAppendAuditEntry,
+  mockRequiresApproval,
+  mockLoadConfig,
 } = vi.hoisted(() => ({
   mockPingPeer: vi.fn(async () => true),
   mockCheckGatewayHealth: vi.fn(async () => true),
@@ -59,6 +61,25 @@ const {
   mockCronRetryDecisionAsync: vi.fn(async (): Promise<"send" | "skip" | "retry" | "backoff"> => "send"),
   mockLoadAttachments: vi.fn(async () => ({ attachments: [], warnings: [], errors: [] })),
   mockAppendAuditEntry: vi.fn(async () => undefined),
+  mockRequiresApproval: vi.fn((): { requires_approval: boolean; auto_approved: boolean; matched_pattern?: string } => ({ requires_approval: false, auto_approved: false })),
+  mockLoadConfig: vi.fn(async (): Promise<{
+    this_node: { name: string; tailscale_ip: string };
+    peer_node: { name: string; tailscale_ip: string; gateway_port: number; gateway_token: string; wol_enabled: boolean; emoji: string };
+    peer_nodes: never[];
+    require_approval?: boolean;
+    auto_approve_patterns?: string[];
+  }> => ({
+    this_node: { name: "calcifer", tailscale_ip: "100.1.1.1" },
+    peer_node: {
+      name: "glados",
+      tailscale_ip: "100.2.2.2",
+      gateway_port: 18789,
+      gateway_token: "tok-test",
+      wol_enabled: false,
+      emoji: "🤖",
+    },
+    peer_nodes: [],
+  })),
 }));
 
 vi.mock("@cofounder/core", () => ({
@@ -77,6 +98,7 @@ vi.mock("@cofounder/core", () => ({
   cronRetryDecisionAsync: mockCronRetryDecisionAsync,
   loadAttachments: mockLoadAttachments,
   appendAuditEntry: mockAppendAuditEntry,
+  requiresApproval: mockRequiresApproval,
   formatAttachmentSummary: vi.fn(() => ""),
   wakeAndWait: vi.fn(async () => true),
   startResultServer: vi.fn(async () => null),
@@ -86,18 +108,7 @@ vi.mock("@cofounder/core", () => ({
 }));
 
 vi.mock("../config/store.ts", () => ({
-  loadConfig: vi.fn(async () => ({
-    this_node: { name: "calcifer", tailscale_ip: "100.1.1.1" },
-    peer_node: {
-      name: "glados",
-      tailscale_ip: "100.2.2.2",
-      gateway_port: 18789,
-      gateway_token: "tok-test",
-      wol_enabled: false,
-      emoji: "🤖",
-    },
-    peer_nodes: [],
-  })),
+  loadConfig: mockLoadConfig,
 }));
 
 vi.mock("../state/tasks.ts", () => ({
@@ -163,13 +174,26 @@ function makeBudgetResult(overrides: Partial<{
 
 beforeEach(() => {
   vi.clearAllMocks();
-  // Default: budget passes, delivery succeeds
+  // Default: budget passes, delivery succeeds, no approval needed
   mockCheckBudget.mockResolvedValue(makeBudgetResult());
   mockWakeAgent.mockResolvedValue({ ok: true });
   mockCronRetryDecisionAsync.mockResolvedValue("send" as const);
   mockPingPeer.mockResolvedValue(true);
   mockCheckGatewayHealth.mockResolvedValue(true);
   mockWithRetry.mockImplementation(async (fn: () => Promise<unknown>) => fn());
+  mockRequiresApproval.mockReturnValue({ requires_approval: false, auto_approved: false });
+  mockLoadConfig.mockResolvedValue({
+    this_node: { name: "calcifer", tailscale_ip: "100.1.1.1" },
+    peer_node: {
+      name: "glados",
+      tailscale_ip: "100.2.2.2",
+      gateway_port: 18789,
+      gateway_token: "tok-test",
+      wol_enabled: false,
+      emoji: "🤖",
+    },
+    peer_nodes: [],
+  });
 });
 
 // ─── Phase 12a: Budget gate ────────────────────────────────────────────────
@@ -390,5 +414,141 @@ describe("Phase 12 — regression: existing behavior preserved", () => {
     mockCheckBudget.mockResolvedValue(makeBudgetResult({ reason: undefined }));
     await send("clean task", {});
     expect(mockWakeAgent).toHaveBeenCalledOnce();
+  });
+});
+
+// ─── Phase 18a: Approval gate ──────────────────────────────────────────────
+
+describe("Phase 18a — approval gate", () => {
+  it("proceeds normally when require_approval is not set", async () => {
+    await send("summarise logs", {});
+    expect(mockWakeAgent).toHaveBeenCalledOnce();
+    expect(mockRequiresApproval).not.toHaveBeenCalled();
+  });
+
+  it("proceeds normally when require_approval is false", async () => {
+    mockLoadConfig.mockResolvedValueOnce({
+      this_node: { name: "calcifer", tailscale_ip: "100.1.1.1" },
+      peer_node: {
+        name: "glados", tailscale_ip: "100.2.2.2", gateway_port: 18789,
+        gateway_token: "tok-test", wol_enabled: false, emoji: "🤖",
+      },
+      peer_nodes: [],
+      require_approval: false,
+    });
+    await send("summarise logs", {});
+    expect(mockWakeAgent).toHaveBeenCalledOnce();
+  });
+
+  it("blocks send and queues task when approval is required", async () => {
+    mockLoadConfig.mockResolvedValueOnce({
+      this_node: { name: "calcifer", tailscale_ip: "100.1.1.1" },
+      peer_node: {
+        name: "glados", tailscale_ip: "100.2.2.2", gateway_port: 18789,
+        gateway_token: "tok-test", wol_enabled: false, emoji: "🤖",
+      },
+      peer_nodes: [],
+      require_approval: true,
+    });
+    mockRequiresApproval.mockReturnValueOnce({
+      requires_approval: true,
+      auto_approved: false,
+    });
+
+    const { createTaskState } = await import("../state/tasks.ts");
+
+    await send("deploy to production", {});
+
+    // wakeAgent should NOT be called — task is pending approval
+    expect(mockWakeAgent).not.toHaveBeenCalled();
+    // Task state should be created with pending approval
+    expect(createTaskState).toHaveBeenCalledWith(
+      expect.objectContaining({
+        approval_status: "pending",
+        approval_requested_at: expect.any(String),
+      }),
+    );
+    expect(p.log.warn).toHaveBeenCalledWith(
+      expect.stringContaining("Approval required"),
+    );
+    expect(p.outro).toHaveBeenCalledWith("Task pending approval.");
+  });
+
+  it("proceeds when task matches auto-approve pattern", async () => {
+    mockLoadConfig.mockResolvedValueOnce({
+      this_node: { name: "calcifer", tailscale_ip: "100.1.1.1" },
+      peer_node: {
+        name: "glados", tailscale_ip: "100.2.2.2", gateway_port: 18789,
+        gateway_token: "tok-test", wol_enabled: false, emoji: "🤖",
+      },
+      peer_nodes: [],
+      require_approval: true,
+      auto_approve_patterns: ["summarise *"],
+    });
+    mockRequiresApproval.mockReturnValueOnce({
+      requires_approval: false,
+      auto_approved: true,
+      matched_pattern: "summarise *",
+    });
+
+    await send("summarise document.pdf", {});
+
+    // Should proceed — auto-approved
+    expect(mockWakeAgent).toHaveBeenCalledOnce();
+    expect(p.log.info).toHaveBeenCalledWith(
+      expect.stringContaining("Auto-approved"),
+    );
+  });
+
+  it("does not create task state when approval required and --no-state", async () => {
+    mockLoadConfig.mockResolvedValueOnce({
+      this_node: { name: "calcifer", tailscale_ip: "100.1.1.1" },
+      peer_node: {
+        name: "glados", tailscale_ip: "100.2.2.2", gateway_port: 18789,
+        gateway_token: "tok-test", wol_enabled: false, emoji: "🤖",
+      },
+      peer_nodes: [],
+      require_approval: true,
+    });
+    mockRequiresApproval.mockReturnValueOnce({
+      requires_approval: true,
+      auto_approved: false,
+    });
+
+    const { createTaskState } = await import("../state/tasks.ts");
+
+    await send("deploy to production", { noState: true });
+
+    expect(mockWakeAgent).not.toHaveBeenCalled();
+    expect(createTaskState).not.toHaveBeenCalled();
+    expect(p.log.warn).toHaveBeenCalledWith(
+      expect.stringContaining("--no-state"),
+    );
+    expect(p.outro).toHaveBeenCalledWith("Task pending approval.");
+  });
+
+  it("passes config patterns to requiresApproval", async () => {
+    mockLoadConfig.mockResolvedValueOnce({
+      this_node: { name: "calcifer", tailscale_ip: "100.1.1.1" },
+      peer_node: {
+        name: "glados", tailscale_ip: "100.2.2.2", gateway_port: 18789,
+        gateway_token: "tok-test", wol_enabled: false, emoji: "🤖",
+      },
+      peer_nodes: [],
+      require_approval: true,
+      auto_approve_patterns: ["review *", "search *"],
+    });
+    mockRequiresApproval.mockReturnValueOnce({
+      requires_approval: false,
+      auto_approved: true,
+      matched_pattern: "review *",
+    });
+
+    await send("review parser.ts", {});
+
+    expect(mockRequiresApproval).toHaveBeenCalledWith("review parser.ts", {
+      require_approval: true,
+      auto_approve_patterns: ["review *", "search *"],
+    });
   });
 });

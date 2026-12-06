@@ -178,7 +178,7 @@ async function sendTurn(
     : `cofounder result ${msg.id} "<output>"`;
 
   const wakeLines = [
-    `[CofounderMessage:task from ${config.this_node.name} id=${msg.id} turn=${turnIdx}] ${task}`,
+    `[CofounderMessage:task from ${config!.this_node.name} id=${msg.id} turn=${turnIdx}] ${task}`,
     ``,
     `When done, run: ${resultCmd}`,
   ];

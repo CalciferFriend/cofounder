@@ -89,7 +89,7 @@ const PEER = {
 };
 
 /** Build a minimal EventEmitter-style mock for startStreamServer */
-function makeStreamHandle(chunks: string[] = []) {
+function makeStreamHandle(chunks: string[] = [], _fullOutput?: string) {
   const listeners: Record<string, ((v: unknown) => void)[]> = {};
   const handle = {
     url: "http://localhost:19999/stream/test",
@@ -127,7 +127,8 @@ function makeResultSrv(output: string | null) {
 
 // ─── Setup ────────────────────────────────────────────────────────────────────
 
-let exitSpy: ReturnType<typeof vi.spyOn>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let exitSpy: any;
 let consoleLogSpy: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {

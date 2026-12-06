@@ -120,6 +120,7 @@ async function sendToPeer(
   const msg = createTaskMessage(fromName, peer.name, {
     objective: task,
     constraints: [],
+    attachments: [],
   }, { context_summary: contextSummary });
 
   await createTaskState({
@@ -187,7 +188,7 @@ async function sendToPeer(
   // ── 4. Poll for result ─────────────────────────────────────────────────────
   const finalState = await pollTaskCompletion(msg.id, {
     timeoutMs: opts.waitTimeoutMs,
-    intervalMs: 5_000,
+    pollIntervalMs: 5_000,
   }).catch(() => null);
 
   if (!finalState) {
@@ -376,7 +377,7 @@ export async function broadcast(task: string, opts: BroadcastOptions = {}) {
   const totalCost = results.reduce((s, r) => s + (r.cost_usd ?? 0), 0);
   const totalTokens = results.reduce((s, r) => s + (r.tokens_used ?? 0), 0);
 
-  const summary: string[] = [
+  const summary: string = [
     `${ok}/${results.length} succeeded`,
     fail > 0 ? pc.red(`${fail} failed`) : "",
     totalTokens > 0 ? pc.dim(`${totalTokens.toLocaleString()} tokens`) : "",

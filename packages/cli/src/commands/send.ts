@@ -387,6 +387,53 @@ export async function send(task: string, opts: SendOptions = {}) {
     }
   }
 
+  // ─── Phase 18a: Approval gate ───────────────────────────────────────────────
+  // When require_approval is set in config, check if the task needs approval.
+  // Auto-approved tasks (matching auto_approve_patterns) proceed normally.
+  // Others are saved as pending-approval and the user must `cofounder approve grant <id>`.
+  if (config.require_approval) {
+    const { requiresApproval } = await import("@cofounder/core");
+    const decision = requiresApproval(task, {
+      require_approval: config.require_approval,
+      auto_approve_patterns: config.auto_approve_patterns,
+    });
+
+    if (decision.requires_approval) {
+      // Create task state with pending approval status so it appears in `approve list`
+      if (!opts.noState) {
+        const contextSummary = await loadContextSummary(peer.name, 3).catch(() => null);
+        const msg = createTaskMessage(config.this_node.name, peer.name, {
+          objective: task,
+          constraints: [],
+          attachments: [],
+        }, { context_summary: contextSummary });
+        await createTaskState({
+          id: msg.id,
+          from: msg.from,
+          to: msg.to,
+          objective: task,
+          constraints: [],
+          routing_hint: routing,
+          approval_status: "pending",
+          approval_requested_at: new Date().toISOString(),
+        });
+        p.log.warn(pc.yellow("⏳ Approval required — task queued for review."));
+        p.log.info(`Task ID: ${pc.cyan(msg.id.slice(0, 8))} (full: ${pc.dim(msg.id)})`);
+        p.log.info(pc.dim(`Approve: cofounder approve grant ${msg.id.slice(0, 8)}`));
+        p.log.info(pc.dim(`Reject:  cofounder approve deny ${msg.id.slice(0, 8)}`));
+        p.log.info(pc.dim(`List:    cofounder approve list`));
+      } else {
+        p.log.warn(pc.yellow("⏳ Approval required but --no-state is set — cannot queue for approval."));
+      }
+      p.outro("Task pending approval.");
+      return;
+    }
+
+    if (decision.auto_approved) {
+      p.log.info(pc.dim(`✓ Auto-approved (pattern: "${decision.matched_pattern}")`));
+    }
+  }
+
   // Phase 7d: load file attachments
   let attachments: AttachmentPayload[] = [];
   if (opts.attach && opts.attach.length > 0) {
