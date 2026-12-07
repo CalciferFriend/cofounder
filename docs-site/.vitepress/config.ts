@@ -135,6 +135,7 @@ export default defineConfig({
             { text: "cofounder ci", link: "/reference/ci" },
             { text: "cofounder profile", link: "/reference/profile" },
             { text: "cofounder audit", link: "/reference/audit" },
+            { text: "cofounder approve", link: "/reference/approve" },
           ],
         },
         {

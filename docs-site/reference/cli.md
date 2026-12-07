@@ -454,6 +454,49 @@ See [cofounder broadcast reference](/reference/broadcast) for full docs.
 
 ---
 
+### `cofounder audit`
+
+Tamper-evident audit log for all task operations. Each entry is hash-chained for integrity verification.
+
+```bash
+cofounder audit list                           # show recent entries
+cofounder audit list --peer GLaDOS --since 7d  # filter by peer and time window
+cofounder audit verify                         # verify hash chain integrity
+cofounder audit export --csv --output log.csv  # export full log
+```
+
+See [cofounder audit reference](/reference/audit) for full docs.
+
+---
+
+### `cofounder approve`
+
+Opt-in approval gate for task execution. When enabled, tasks queue as `pending` until a human approves or rejects them.
+
+```bash
+# Enable approval gating
+cofounder config set require_approval true
+
+# List pending tasks
+cofounder approve list
+
+# Approve a task (prefix match on ID)
+cofounder approve grant abc123 --note "Ship it!"
+
+# Reject a task
+cofounder approve deny abc123 --reason "Too risky"
+```
+
+Auto-approve patterns bypass the queue for trusted task types:
+
+```bash
+cofounder config set auto_approve_patterns '["summarise *", "review *.ts"]'
+```
+
+See [cofounder approve reference](/reference/approve) for full docs.
+
+---
+
 ## Programmatic API
 
 ### `@cofounder/sdk`
