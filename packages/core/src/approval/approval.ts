@@ -252,3 +252,82 @@ export async function findTaskByPrefix(
     return null;
   }
 }
+
+// ─── Queue inspection ────────────────────────────────────────────────────────
+
+export type QueueFilter = {
+  status?: ApprovalStatus;
+  peer?: string;
+  since?: number; // Unix ms
+};
+
+/**
+ * List all tasks that have been through the approval workflow.
+ * Unlike `listPendingApprovals`, this returns all approval-tracked tasks
+ * regardless of their current approval_status.
+ */
+export async function listApprovalQueue(
+  filter: QueueFilter = {},
+  stateDir = DEFAULT_STATE_DIR,
+): Promise<ApprovalTaskState[]> {
+  if (!existsSync(stateDir)) return [];
+
+  const files = await readdir(stateDir);
+  const tasks = await Promise.all(
+    files
+      .filter((f) => f.endsWith(".json"))
+      .map(async (f) => {
+        try {
+          const raw = await readFile(join(stateDir, f), "utf-8");
+          return JSON.parse(raw) as ApprovalTaskState;
+        } catch {
+          return null;
+        }
+      }),
+  );
+
+  return (tasks.filter(Boolean) as ApprovalTaskState[])
+    .filter((t) => t.approval_status !== undefined) // only approval-tracked tasks
+    .filter((t) => !filter.status || t.approval_status === filter.status)
+    .filter((t) => !filter.peer || t.to === filter.peer)
+    .filter(
+      (t) =>
+        !filter.since ||
+        new Date(t.created_at).getTime() >= filter.since,
+    )
+    .sort(
+      (a, b) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+    );
+}
+
+export interface QueueSummary {
+  pending: number;
+  approved: number;
+  rejected: number;
+  total: number;
+  oldest_pending_at: string | null;
+}
+
+/**
+ * Get summary counts for the approval queue.
+ */
+export async function getQueueSummary(
+  stateDir = DEFAULT_STATE_DIR,
+): Promise<QueueSummary> {
+  const all = await listApprovalQueue({}, stateDir);
+  const pending = all.filter((t) => t.approval_status === "pending");
+  const approved = all.filter((t) => t.approval_status === "approved");
+  const rejected = all.filter((t) => t.approval_status === "rejected");
+
+  return {
+    pending: pending.length,
+    approved: approved.length,
+    rejected: rejected.length,
+    total: all.length,
+    oldest_pending_at:
+      pending.length > 0
+        ? pending[pending.length - 1].created_at // sorted newest-first, so last is oldest
+        : null,
+  };
+}

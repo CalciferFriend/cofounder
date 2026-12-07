@@ -44,10 +44,14 @@ import {
 } from "@cofounder/core";
 import { createTaskState, pollTaskCompletion, updateTaskState } from "../state/tasks.ts";
 import { getPeer, selectBestPeer, formatPeerList } from "../peers/select.ts";
-import { getActiveWebhooks } from "@cofounder/core/notify/config";
-import type { NotificationContext } from "@cofounder/core/notify/notify";
-import { loadAttachments, formatAttachmentSummary, appendAuditEntry } from "@cofounder/core";
-import type { AttachmentPayload } from "@cofounder/core";
+import {
+  getActiveWebhooks,
+  loadAttachments,
+  formatAttachmentSummary,
+  appendAuditEntry,
+  isValidPriority,
+} from "@cofounder/core";
+import type { NotificationContext, AttachmentPayload } from "@cofounder/core";
 
 const WAKE_TIMEOUT_ATTEMPTS = 45; // 45 × 2s = 90s max
 const WAKE_POLL_MS = 2000;
@@ -171,6 +175,12 @@ export interface SendOptions {
    * H2 injects multimodal types via message API; text/code as fenced blocks.
    */
   attach?: string[];
+  /**
+   * Phase 19: Task priority for queue ordering.
+   * When approval is required, priority determines dispatch order.
+   * Also stored in task state for `cofounder queue` management.
+   */
+  priority?: string;
 }
 
 export async function send(task: string, opts: SendOptions = {}) {
@@ -178,6 +188,13 @@ export async function send(task: string, opts: SendOptions = {}) {
 
   if (!config) {
     p.log.error("No configuration found. Run `cofounder onboard` first.");
+    return;
+  }
+
+  // Phase 19: Validate --priority flag early
+  if (opts.priority && !isValidPriority(opts.priority)) {
+    p.log.error(`Invalid priority "${opts.priority}". Must be: high, normal, low`);
+    p.outro("Send failed.");
     return;
   }
 
@@ -416,6 +433,7 @@ export async function send(task: string, opts: SendOptions = {}) {
           routing_hint: routing,
           approval_status: "pending",
           approval_requested_at: new Date().toISOString(),
+          ...(opts.priority ? { priority: opts.priority as "high" | "normal" | "low" } : {}),
         });
         p.log.warn(pc.yellow("⏳ Approval required — task queued for review."));
         p.log.info(`Task ID: ${pc.cyan(msg.id.slice(0, 8))} (full: ${pc.dim(msg.id)})`);
@@ -502,8 +520,12 @@ export async function send(task: string, opts: SendOptions = {}) {
       objective: task,
       constraints: [],
       routing_hint: routing,
+      ...(opts.priority ? { priority: opts.priority as "high" | "normal" | "low" } : {}),
     });
     p.log.info(`Task ID: ${pc.cyan(msg.id.slice(0, 8))} (full: ${pc.dim(msg.id)})`);
+    if (opts.priority) {
+      p.log.info(pc.dim(`  Priority: ${opts.priority}`));
+    }
     p.log.info(pc.dim(`  State: ~/.cofounder/state/tasks/${msg.id}.json`));
   }
 

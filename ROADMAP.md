@@ -876,6 +876,52 @@ Missing: a programmable HTTP API. `cofounder serve` fills that gap.
 
 ---
 
+## Phase 19 — Task Queue & Priority Dispatch 🚧 (current)
+
+> Owned by: Calcifer 🔥
+
+### 19a. Queue core module (Calcifer) ✅ (2026-12-07)
+- [x] `TaskPriority` type: `"high" | "normal" | "low"` with `PRIORITY_ORDER` ranking
+- [x] `QueueTaskState` type extending task state with optional `priority` field
+- [x] `effectivePriority()` — returns `priority ?? "normal"` (default normal)
+- [x] `compareQueueOrder()` — sorts by priority (high > normal > low), then FIFO
+- [x] `isValidPriority()` — type guard for priority strings
+- [x] `getTaskQueue()` — lists pending tasks sorted by priority + FIFO, optional peer filter
+- [x] `setPriority()` — set arbitrary priority on a pending task (by ID prefix)
+- [x] `promoteTask()` — promote one level (low→normal, normal→high)
+- [x] `demoteTask()` — demote one level (high→normal, normal→low)
+- [x] `getQueueStats()` — aggregate stats: total, by-priority, by-peer, approval counts, oldest/newest
+- [x] `findQueueTask()` — exact ID or prefix match for queue tasks
+- [x] `nextDispatchable()` — highest-priority approved task ready for dispatch
+- [x] Tests in `queue.test.ts`
+- [x] Exported from `@cofounder/core`
+
+### 19b. Queue inspection extensions to approval module (Calcifer) ✅ (2026-12-07)
+- [x] `QueueFilter` type: filter by status, peer, since timestamp
+- [x] `listApprovalQueue()` — list all approval-tracked tasks (not just pending)
+- [x] `getQueueSummary()` — counts for pending/approved/rejected + oldest pending
+- [x] Exported from `@cofounder/core`
+
+### 19c. `cofounder queue` CLI command (Calcifer) ✅ (2026-12-07)
+- [x] `cofounder queue list [--peer <name>] [--json]` — pending tasks sorted by priority
+- [x] `cofounder queue stats [--json]` — queue statistics (counts, priorities, peers)
+- [x] `cofounder queue set <id> <priority> [--json]` — set priority (high/normal/low)
+- [x] `cofounder queue promote <id> [--json]` — promote one priority level
+- [x] `cofounder queue demote <id> [--json]` — demote one priority level
+- [x] `cofounder queue next [--peer <name>] [--json]` — show next dispatchable task
+- [x] Human-readable output with priority icons (▲/●/▽), age formatting, approval badges
+- [x] JSON output for all subcommands
+- [x] 27 tests in `queue.test.ts`
+- [x] Wired into `index.ts`
+
+### 19d. Enhanced `cofounder approve grant` (Calcifer) ✅ (2026-12-07)
+- [x] `--no-dispatch` flag — approve without auto-dispatching
+- [x] `--wait` flag — wait for dispatched task to complete
+
+**Phase 19 complete: 1511 tests passing (up from 1442). `cofounder queue` task queue & priority dispatch shipped.**
+
+---
+
 ## Who Owns What
 
 | Area | Owner |

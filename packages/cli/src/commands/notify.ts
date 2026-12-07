@@ -32,10 +32,9 @@ import {
   loadNotifyWebhooks,
   addNotifyWebhook,
   removeNotifyWebhook,
-  type HHNotifyEvent,
-  type HHNotifyWebhook,
-} from "@cofounder/core/notify/config";
-import { deliverNotification } from "@cofounder/core/notify/notify";
+  deliverNotification,
+} from "@cofounder/core";
+import type { HHNotifyEvent, HHNotifyWebhook } from "@cofounder/core";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

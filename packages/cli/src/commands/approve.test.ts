@@ -21,12 +21,26 @@ vi.mock("@cofounder/core", () => ({
 }));
 
 vi.mock("@clack/prompts", () => ({
+  intro: vi.fn(),
+  outro: vi.fn(),
+  note: vi.fn(),
   log: {
     info: vi.fn(),
     error: vi.fn(),
     warn: vi.fn(),
     success: vi.fn(),
+    step: vi.fn(),
   },
+  spinner: vi.fn(() => ({
+    start: vi.fn(),
+    stop: vi.fn(),
+    message: vi.fn(),
+  })),
+}));
+
+// Mock send to prevent it from running the full send pipeline after approval
+vi.mock("./send.ts", () => ({
+  send: vi.fn(async () => undefined),
 }));
 
 // ─── Import after mocks ──────────────────────────────────────────────────────

@@ -308,6 +308,8 @@ export {
   listPendingApprovals,
   findTaskByPrefix,
   matchPattern,
+  listApprovalQueue,
+  getQueueSummary,
 } from "./approval/approval.ts";
 export type {
   ApprovalStatus,
@@ -315,4 +317,27 @@ export type {
   ApprovalFields,
   ApprovalTaskState,
   ApprovalResult,
+  QueueFilter,
+  QueueSummary,
 } from "./approval/approval.ts";
+
+// ─── Phase 19: Task Queue & Priority Dispatch ────────────────────────────────
+export {
+  effectivePriority,
+  compareQueueOrder,
+  isValidPriority,
+  getTaskQueue,
+  setPriority,
+  promoteTask,
+  demoteTask,
+  getQueueStats,
+  findQueueTask,
+  nextDispatchable,
+  PRIORITY_ORDER,
+} from "./queue/queue.ts";
+export type {
+  TaskPriority,
+  QueueTaskState,
+  QueueStats,
+  SetPriorityResult,
+} from "./queue/queue.ts";

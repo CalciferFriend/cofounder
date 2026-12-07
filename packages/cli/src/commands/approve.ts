@@ -4,12 +4,17 @@
  * When `require_approval` is enabled in config, tasks are created with
  * `approval_status=pending` and must be approved before execution.
  *
+ * Phase 19 addition: `approve grant` now auto-dispatches the task to the
+ * peer after approval (unless --no-dispatch is set). This closes the
+ * approval loop — no need for a separate watch daemon to pick up approved tasks.
+ *
  * Usage:
  *   cofounder approve list [--json]
- *   cofounder approve grant <id> [--note "..."]
+ *   cofounder approve grant <id> [--note "..."] [--no-dispatch] [--wait]
  *   cofounder approve deny <id> [--reason "..."]
  *
  * Phase 18a — Calcifer 🔥 (2026-12-03)
+ * Phase 19  — Calcifer 🔥 (2026-12-06) — auto-dispatch on grant
  */
 
 import * as p from "@clack/prompts";
@@ -20,6 +25,7 @@ import {
   rejectTask,
   findTaskByPrefix,
 } from "@cofounder/core";
+import { send } from "./send.ts";
 
 // ─── approve list ────────────────────────────────────────────────────────────
 
@@ -73,7 +79,7 @@ export async function approveList(
 
 export async function approveGrant(
   idPrefix: string,
-  opts: { note?: string; json?: boolean } = {},
+  opts: { note?: string; json?: boolean; noDispatch?: boolean; wait?: boolean } = {},
 ): Promise<void> {
   // Try to find the task first
   const task = await findTaskByPrefix(idPrefix);
@@ -117,6 +123,7 @@ export async function approveGrant(
         task_id: updated.id,
         approval_status: updated.approval_status,
         approved_by: updated.approved_by,
+        dispatched: !opts.noDispatch,
       }) + "\n",
     );
   } else {
@@ -124,7 +131,21 @@ export async function approveGrant(
       `${pc.green("✓")} Task ${pc.cyan(updated.id.slice(0, 8))} approved.` +
       (opts.note ? ` Note: ${opts.note}` : ""),
     );
-    p.log.info(pc.dim(`Task will be dispatched on next watch poll.`));
+  }
+
+  // ─── Phase 19: Auto-dispatch ────────────────────────────────────────────
+  // After approval, automatically send the task to the peer.
+  // Use --no-dispatch to skip this and handle dispatch manually.
+  if (!opts.noDispatch) {
+    p.log.info(pc.dim(`Dispatching task to ${updated.to}…`));
+    await send(updated.objective as string, {
+      peer: updated.to as string,
+      wait: opts.wait,
+      force: true, // bypass cron guard — this is a manual dispatch
+      noState: true, // task state already exists from the approval gate
+    });
+  } else {
+    p.log.info(pc.dim(`Task approved but not dispatched (--no-dispatch). Dispatch manually or wait for watch poll.`));
   }
 }
 

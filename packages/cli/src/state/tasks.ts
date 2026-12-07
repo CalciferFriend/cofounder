@@ -45,6 +45,8 @@ export interface TaskState {
   approved_by?: "manual" | "allowlist" | "auto";
   /** Phase 18a: reason for rejection (if rejected) */
   rejection_reason?: string;
+  /** Phase 19: task priority for queue ordering (default: "normal") */
+  priority?: "high" | "normal" | "low";
 }
 
 export interface TaskResult {

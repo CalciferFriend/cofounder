@@ -104,6 +104,7 @@ vi.mock("@cofounder/core", () => ({
   startResultServer: vi.fn(async () => null),
   startStreamServer: vi.fn(async () => null),
   loadPeerCapabilities: vi.fn(async () => null),
+  getActiveWebhooks: vi.fn(async () => []),
   routeTask: vi.fn(() => ({ hint: "h2-cloud" })),
 }));
 
@@ -121,10 +122,6 @@ vi.mock("../peers/select.ts", () => ({
   getPeer: vi.fn((config: { peer_node: unknown }) => config.peer_node),
   selectBestPeer: vi.fn(async (config: { peer_node: unknown }) => config.peer_node),
   formatPeerList: vi.fn(() => ""),
-}));
-
-vi.mock("@cofounder/core/notify/config", () => ({
-  getActiveWebhooks: vi.fn(async () => []),
 }));
 
 vi.mock("@clack/prompts", () => ({

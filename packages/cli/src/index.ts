@@ -94,6 +94,14 @@ import {
 } from "./commands/profile.ts";
 import { auditList, auditVerify, auditExport } from "./commands/audit.ts";
 import { approveList, approveGrant, approveDeny } from "./commands/approve.ts";
+import {
+  queueList,
+  queueStatsCli,
+  queueSet,
+  queuePromote,
+  queueDemote,
+  queueNext,
+} from "./commands/queue.ts";
 import { ci } from "./commands/ci.ts";
 import { mcp } from "./commands/mcp.ts";
 import { ask } from "./commands/ask.ts";
@@ -1276,10 +1284,14 @@ approveCmd
 
 approveCmd
   .command("grant <id>")
-  .description("Approve a pending task (ID or prefix)")
+  .description("Approve a pending task and dispatch it to the peer (ID or prefix)")
   .option("--note <text>", "Approval note")
   .option("--json", "Output as JSON")
-  .action((id: string, opts: { note?: string; json?: boolean }) => approveGrant(id, opts));
+  .option("--no-dispatch", "Approve without auto-dispatching (manual dispatch later)")
+  .option("--wait", "Wait for the dispatched task to complete")
+  .action((id: string, opts: { note?: string; json?: boolean; dispatch?: boolean; wait?: boolean }) =>
+    approveGrant(id, { note: opts.note, json: opts.json, noDispatch: opts.dispatch === false, wait: opts.wait }),
+  );
 
 approveCmd
   .command("deny <id>")
@@ -1287,6 +1299,52 @@ approveCmd
   .option("--reason <text>", "Rejection reason")
   .option("--json", "Output as JSON")
   .action((id: string, opts: { reason?: string; json?: boolean }) => approveDeny(id, opts));
+
+// ── cofounder queue (Phase 19) ───────────────────────────────────────────────────────
+const queueCmd = program
+  .command("queue")
+  .description("[Phase 19] Task queue management — view, prioritise, and inspect the pending task queue");
+
+queueCmd
+  .command("list")
+  .alias("ls")
+  .description("List pending tasks sorted by priority")
+  .option("--peer <name>", "Filter by target peer name")
+  .option("--json", "Output as JSON")
+  .action((opts: { peer?: string; json?: boolean }) => queueList(opts));
+
+queueCmd
+  .command("stats")
+  .description("Show queue statistics (counts, priorities, peers)")
+  .option("--json", "Output as JSON")
+  .action((opts: { json?: boolean }) => queueStatsCli(opts));
+
+queueCmd
+  .command("set <id> <priority>")
+  .description("Set the priority of a pending task (high, normal, low)")
+  .option("--json", "Output as JSON")
+  .action((id: string, priority: string, opts: { json?: boolean }) =>
+    queueSet(id, priority, opts),
+  );
+
+queueCmd
+  .command("promote <id>")
+  .description("Promote a task one priority level (low→normal, normal→high)")
+  .option("--json", "Output as JSON")
+  .action((id: string, opts: { json?: boolean }) => queuePromote(id, opts));
+
+queueCmd
+  .command("demote <id>")
+  .description("Demote a task one priority level (high→normal, normal→low)")
+  .option("--json", "Output as JSON")
+  .action((id: string, opts: { json?: boolean }) => queueDemote(id, opts));
+
+queueCmd
+  .command("next")
+  .description("Show the next task that would be dispatched (highest priority, approved)")
+  .option("--peer <name>", "Filter by target peer name")
+  .option("--json", "Output as JSON")
+  .action((opts: { peer?: string; json?: boolean }) => queueNext(opts));
 
 // ── cofounder ci ─────────────────────────────────────────────────────────────────────
 program
