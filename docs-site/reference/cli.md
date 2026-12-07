@@ -497,6 +497,41 @@ See [cofounder approve reference](/reference/approve) for full docs.
 
 ---
 
+### `cofounder queue`
+
+Inspect and manage the task priority queue. Tasks are sorted by priority (high > normal > low), then FIFO. Integrates with approval gates and dependency checks.
+
+```bash
+cofounder queue list                   # show pending tasks by priority
+cofounder queue stats                  # queue statistics
+cofounder queue set abc123 high        # set priority
+cofounder queue promote abc123         # promote one level
+cofounder queue demote abc123          # demote one level
+cofounder queue next                   # show next dispatchable task
+```
+
+See [cofounder queue reference](/reference/queue) for full docs.
+
+---
+
+### `cofounder deps`
+
+Manage task dependencies (DAG). A task with dependencies stays in the queue until all dependency tasks have completed successfully.
+
+```bash
+cofounder deps check abc123            # check dependency status
+cofounder deps add abc123 dep1 dep2    # add dependencies
+cofounder deps remove abc123 dep1      # remove a dependency
+cofounder deps list                    # list tasks with dependencies
+cofounder deps tree abc123             # visualise dependency graph
+```
+
+Dependencies integrate with the approval workflow and priority queue — a task must be approved **and** have all deps met to be dispatched.
+
+See [cofounder deps reference](/reference/deps) for full docs.
+
+---
+
 ## Programmatic API
 
 ### `@cofounder/sdk`

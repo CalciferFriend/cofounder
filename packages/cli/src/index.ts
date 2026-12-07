@@ -109,6 +109,7 @@ import { serve } from "./commands/serve.ts";
 import { trace } from "./commands/trace.ts";
 import { healthReport } from "./commands/health-report.ts";
 import { tagAdd, tagRemove, tagList, tagSearch, tagClear } from "./commands/tag.ts";
+import { depsCheck, depsAdd, depsRemove, depsList, depsTree } from "./commands/deps.ts";
 import {
   budgetList,
   budgetSet,
@@ -1345,6 +1346,47 @@ queueCmd
   .option("--peer <name>", "Filter by target peer name")
   .option("--json", "Output as JSON")
   .action((opts: { peer?: string; json?: boolean }) => queueNext(opts));
+
+// ── cofounder deps (Phase 20) ────────────────────────────────────────────────────────
+const depsCmd = program
+  .command("deps")
+  .description("[Phase 20] Task dependency management — check, add, remove, list, and inspect task dependencies");
+
+depsCmd
+  .command("check <id>")
+  .description("Check dependency status for a task")
+  .option("--json", "Output as JSON")
+  .action((id: string, opts: { json?: boolean }) => depsCheck(id, opts));
+
+depsCmd
+  .command("add <id> <dep-ids...>")
+  .description("Add dependencies to a pending task")
+  .option("--json", "Output as JSON")
+  .option("--skip-validation", "Skip validation that dependency tasks exist")
+  .action((id: string, depIds: string[], opts: { json?: boolean; skipValidation?: boolean }) =>
+    depsAdd(id, depIds, opts),
+  );
+
+depsCmd
+  .command("remove <id> <dep-ids...>")
+  .description("Remove dependencies from a pending task")
+  .option("--json", "Output as JSON")
+  .action((id: string, depIds: string[], opts: { json?: boolean }) =>
+    depsRemove(id, depIds, opts),
+  );
+
+depsCmd
+  .command("list")
+  .description("List all pending tasks with dependencies and their resolution status")
+  .option("--peer <name>", "Filter by target peer name")
+  .option("--json", "Output as JSON")
+  .action((opts: { peer?: string; json?: boolean }) => depsList(opts));
+
+depsCmd
+  .command("tree <id>")
+  .description("Show the full dependency tree for a task")
+  .option("--json", "Output as JSON")
+  .action((id: string, opts: { json?: boolean }) => depsTree(id, opts));
 
 // ── cofounder ci ─────────────────────────────────────────────────────────────────────
 program

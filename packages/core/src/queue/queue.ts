@@ -13,6 +13,7 @@ import { readFile, writeFile, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { areDependenciesMet } from "../deps/deps.ts";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -273,17 +274,32 @@ export async function findQueueTask(
 
 /**
  * Return the next dispatchable task from the queue.
- * A task is dispatchable if it's pending and either:
- *   - has no approval_status set (approval not required), or
- *   - has approval_status === "approved"
+ * A task is dispatchable if it's pending and:
+ *   1. Either has no approval_status set (approval not required), or
+ *      has approval_status === "approved"
+ *   2. All dependencies (if any) are met (completed successfully)
  *
- * Returns null if the queue is empty or all pending tasks are awaiting approval.
+ * Returns null if the queue is empty or all pending tasks are blocked.
  */
 export async function nextDispatchable(
   opts: { peer?: string; stateDir?: string } = {},
 ): Promise<QueueTaskState | null> {
+  const stateDir = opts.stateDir ?? DEFAULT_STATE_DIR;
   const queue = await getTaskQueue(opts);
-  return queue.find(
-    (t) => !t.approval_status || t.approval_status === "approved",
-  ) ?? null;
+
+  for (const t of queue) {
+    // Check approval gate
+    if (t.approval_status && t.approval_status !== "approved") continue;
+
+    // Check dependency gate (Phase 20)
+    const deps = (t as QueueTaskState & { depends_on?: string[] }).depends_on;
+    if (deps && deps.length > 0) {
+      const depsMet = await areDependenciesMet(t.id, stateDir);
+      if (!depsMet) continue;
+    }
+
+    return t;
+  }
+
+  return null;
 }

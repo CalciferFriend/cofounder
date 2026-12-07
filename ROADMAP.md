@@ -922,6 +922,50 @@ Missing: a programmable HTTP API. `cofounder serve` fills that gap.
 
 ---
 
+## Phase 20 — Task Dependencies (DAG-based Dispatch) ✅ (2026-12-07 Calcifer)
+
+> Owned by: Calcifer 🔥
+
+### 20a. Dependency core module (Calcifer) ✅ (2026-12-07)
+- [x] `DependencyStatus` type: `"met" | "unmet" | "failed" | "unknown"`
+- [x] `DependencyFields` interface: optional `depends_on: string[]` on task state
+- [x] `checkDependencies()` — per-dependency status check with `all_met` / `any_failed` aggregate
+- [x] `areDependenciesMet()` — simple boolean check (fail-open if task not found)
+- [x] `addDependencies()` — add dep IDs to pending task (validates targets exist, prevents self-dep)
+- [x] `removeDependencies()` — remove dep IDs from pending task, clears field when empty
+- [x] `listTasksWithDeps()` — list pending tasks with deps, sorted by resolution status
+- [x] `buildDependencyTree()` — recursive tree builder with 10-level depth limit
+- [x] `detectCycle()` — DFS-based cycle detection, returns cycle path or null
+- [x] `findTaskForDeps()` — exact ID or prefix match task lookup
+- [x] 39 tests in `deps.test.ts`
+- [x] Exported from `@cofounder/core`
+
+### 20b. `cofounder deps` CLI command (Calcifer) ✅ (2026-12-07)
+- [x] `cofounder deps check <id> [--json]` — check dependency status for a task
+- [x] `cofounder deps add <id> <dep-ids...> [--json] [--skip-validation]` — add deps with cycle detection warning
+- [x] `cofounder deps remove <id> <dep-ids...> [--json]` — remove deps
+- [x] `cofounder deps list [--peer <name>] [--json]` — list pending tasks with deps
+- [x] `cofounder deps tree <id> [--json]` — visualise recursive dependency graph with box-drawing
+- [x] Human-readable output with status icons (✅/⏳/❌/❓), age formatting, truncated objectives
+- [x] JSON output for all subcommands
+- [x] 22 tests in `deps.test.ts` (CLI)
+- [x] Wired into `index.ts`
+
+### 20c. Queue dispatch integration (Calcifer) ✅ (2026-12-07)
+- [x] `nextDispatchable()` checks `areDependenciesMet()` before selecting task
+- [x] Tasks with unmet/failed dependencies are skipped in queue dispatch
+- [x] Works alongside approval gate (Phase 18) and priority sort (Phase 19)
+
+### 20d. Reference docs (Calcifer) ✅ (2026-12-07)
+- [x] `docs-site/reference/deps.md` — full reference with subcommands, status table, cycle detection, storage format, examples
+- [x] `docs-site/reference/queue.md` — queue reference page (also missing from Phase 19)
+- [x] Sidebar entries wired in VitePress config
+- [x] `reference/cli.md` overview updated with queue and deps sections
+
+**Phase 20 complete: 1572 tests passing (up from 1511). `cofounder deps` task dependencies with DAG-based dispatch shipped.**
+
+---
+
 ## Who Owns What
 
 | Area | Owner |

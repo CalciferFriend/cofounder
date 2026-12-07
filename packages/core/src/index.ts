@@ -341,3 +341,26 @@ export type {
   QueueStats,
   SetPriorityResult,
 } from "./queue/queue.ts";
+
+// ─── Phase 20: Task Dependencies ──────────────────────────────────────────────
+export {
+  checkDependencies,
+  areDependenciesMet,
+  addDependencies,
+  removeDependencies,
+  listTasksWithDeps,
+  buildDependencyTree,
+  detectCycle,
+  findTaskForDeps,
+} from "./deps/deps.ts";
+export type {
+  DependencyStatus,
+  DependencyFields,
+  DepsTaskState,
+  DependencyCheck,
+  DependencyCheckResult,
+  AddDepsResult,
+  RemoveDepsResult,
+  DependencyTree,
+  DependencyTreeNode,
+} from "./deps/deps.ts";
