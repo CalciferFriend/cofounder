@@ -26,15 +26,19 @@ vi.mock("../state/budget.ts", () => ({
   buildBudgetSummary: vi.fn(),
 }));
 
-vi.mock("@cofounder/core", () => ({
-  checkGatewayHealth: vi.fn(),
-  pingPeer: vi.fn(),
-  wakeAgent: vi.fn(),
-  createTaskMessage: vi.fn(),
-  loadContextSummary: vi.fn(),
-  withRetry: vi.fn((fn: () => Promise<unknown>) => fn()),
-  loadPeerCapabilities: vi.fn(),
-}));
+vi.mock("@cofounder/core", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@cofounder/core")>();
+  return {
+    ...actual,
+    checkGatewayHealth: vi.fn(),
+    pingPeer: vi.fn(),
+    wakeAgent: vi.fn(),
+    createTaskMessage: vi.fn(),
+    loadContextSummary: vi.fn(),
+    withRetry: vi.fn((fn: () => Promise<unknown>) => fn()),
+    loadPeerCapabilities: vi.fn(),
+  };
+});
 
 vi.mock("../peers/select.ts", () => ({
   getAllPeers: vi.fn(),
