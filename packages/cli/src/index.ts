@@ -113,6 +113,15 @@ import { depsCheck, depsAdd, depsRemove, depsList, depsTree } from "./commands/d
 import { dispatchStart, dispatchStatus, dispatchOnce } from "./commands/dispatch.ts";
 import { dlqList, dlqShow, dlqRedrive, dlqRedriveAll, dlqClear, dlqStats } from "./commands/dlq.ts";
 import {
+  retryPolicyList,
+  retryPolicyAdd,
+  retryPolicyShow,
+  retryPolicyUpdate,
+  retryPolicyRemove,
+  retryPolicyResolve,
+  retryPolicySimulate,
+} from "./commands/retry-policy.ts";
+import {
   budgetList,
   budgetSet,
   budgetShow,
@@ -1664,5 +1673,103 @@ tagCmd
   .description("Remove all tags from a task")
   .option("--force", "Skip confirmation prompt")
   .action((id: string, opts: { force?: boolean }) => tagClear(id, opts));
+
+// ── cofounder retry-policy (Phase 23) ─────────────────────────────────────────
+const retryPolicyCmd = program
+  .command("retry-policy")
+  .alias("rp")
+  .description("[Phase 23] Manage configurable retry policies for task dispatch (backoff, jitter, per-peer)");
+
+retryPolicyCmd
+  .command("list")
+  .alias("ls")
+  .description("List all retry policies")
+  .option("--json", "Output as JSON")
+  .action((opts: { json?: boolean }) => retryPolicyList(opts));
+
+retryPolicyCmd
+  .command("add <name>")
+  .description("Create a new retry policy")
+  .option("--peer <name>", 'Target peer (or "*" for all, default: "*")')
+  .option("--max-retries <n>", "Maximum retry attempts (default: 3)", parseInt)
+  .option("--backoff <strategy>", "Backoff strategy: exponential | linear | fixed (default: exponential)")
+  .option("--base-delay <ms>", "Base delay in milliseconds (default: 1000)", parseInt)
+  .option("--max-delay <ms>", "Maximum delay cap in milliseconds (default: 300000)", parseInt)
+  .option("--jitter <ms>", "Random jitter ± milliseconds (default: 0)", parseInt)
+  .option("--desc <text>", "Description")
+  .option("--json", "Output as JSON")
+  .action(
+    (
+      name: string,
+      opts: {
+        peer?: string;
+        maxRetries?: number;
+        backoff?: string;
+        baseDelay?: number;
+        maxDelay?: number;
+        jitter?: number;
+        desc?: string;
+        json?: boolean;
+      },
+    ) => retryPolicyAdd(name, opts),
+  );
+
+retryPolicyCmd
+  .command("show <name>")
+  .description("Show details of a retry policy (by name or ID prefix)")
+  .option("--json", "Output as JSON")
+  .action((name: string, opts: { json?: boolean }) => retryPolicyShow(name, opts));
+
+retryPolicyCmd
+  .command("update <name>")
+  .description("Update an existing retry policy")
+  .option("--peer <name>", "Target peer")
+  .option("--max-retries <n>", "Maximum retry attempts", parseInt)
+  .option("--backoff <strategy>", "Backoff strategy: exponential | linear | fixed")
+  .option("--base-delay <ms>", "Base delay in milliseconds", parseInt)
+  .option("--max-delay <ms>", "Maximum delay cap in milliseconds", parseInt)
+  .option("--jitter <ms>", "Random jitter ± milliseconds", parseInt)
+  .option("--desc <text>", "Description")
+  .option("--json", "Output as JSON")
+  .action(
+    (
+      name: string,
+      opts: {
+        peer?: string;
+        maxRetries?: number;
+        backoff?: string;
+        baseDelay?: number;
+        maxDelay?: number;
+        jitter?: number;
+        desc?: string;
+        json?: boolean;
+      },
+    ) => retryPolicyUpdate(name, opts),
+  );
+
+retryPolicyCmd
+  .command("remove <name>")
+  .alias("rm")
+  .description("Remove a retry policy")
+  .option("--force", "Skip confirmation prompt")
+  .option("--json", "Output as JSON")
+  .action((name: string, opts: { force?: boolean; json?: boolean }) =>
+    retryPolicyRemove(name, opts),
+  );
+
+retryPolicyCmd
+  .command("resolve <peer>")
+  .description("Show which policy would apply to a given peer (resolution priority: exact > wildcard > builtin)")
+  .option("--json", "Output as JSON")
+  .action((peer: string, opts: { json?: boolean }) => retryPolicyResolve(peer, opts));
+
+retryPolicyCmd
+  .command("simulate <name>")
+  .description("Simulate the retry timeline for a policy (shows delays per attempt)")
+  .option("--attempts <n>", "Number of attempts to simulate (default: max_retries)", parseInt)
+  .option("--json", "Output as JSON")
+  .action((name: string, opts: { attempts?: number; json?: boolean }) =>
+    retryPolicySimulate(name, opts),
+  );
 
 program.parseAsync();

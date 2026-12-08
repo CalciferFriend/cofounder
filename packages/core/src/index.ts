@@ -403,3 +403,26 @@ export type {
   RateLimiterOptions,
   RateLimitResult,
 } from "./rate-limit/rate-limiter.ts";
+
+// ─── Phase 23: Retry Policies ────────────────────────────────────────────────
+export {
+  calculateDelay,
+  makeRetryDecision,
+  validatePolicyName,
+  isValidBackoff,
+  loadPolicies,
+  savePolicies,
+  addPolicy,
+  updatePolicy,
+  removePolicy,
+  findPolicy,
+  resolvePolicy,
+  formatDelay,
+  BUILTIN_DEFAULT_POLICY,
+} from "./retry-policy/retry-policy.ts";
+export type {
+  BackoffStrategy,
+  RetryPolicy,
+  RetryDecision,
+  AddPolicyInput,
+} from "./retry-policy/retry-policy.ts";

@@ -12,8 +12,10 @@
  *   - Emits events via callback for logging/monitoring
  *   - Marks tasks as "running" in state before dispatch
  *   - Testable via dependency injection (stateDir, event callback, dispatchFn)
+ *   - Phase 23: Consults per-peer retry policies for backoff/DLQ decisions
  *
  * Phase 21 — Calcifer (2026-12-07)
+ * Phase 23 — Retry policy integration (2026-12-08)
  */
 
 import { readFile, writeFile } from "node:fs/promises";
@@ -23,6 +25,7 @@ import { join } from "node:path";
 import { nextDispatchable } from "../queue/queue.ts";
 import type { QueueTaskState } from "../queue/queue.ts";
 import { moveToDeadLetter } from "../dlq/dlq.ts";
+import { resolvePolicy, makeRetryDecision } from "../retry-policy/retry-policy.ts";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 

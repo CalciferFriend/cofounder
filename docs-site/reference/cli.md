@@ -548,6 +548,24 @@ See [cofounder dispatch reference](/reference/dispatch) for full docs.
 
 ---
 
+### `cofounder retry-policy`
+
+Configure per-peer or global retry strategies with customizable backoff, delay limits, and jitter. Used by the dispatcher to decide retry behaviour before moving tasks to the DLQ.
+
+```bash
+cofounder retry-policy list                              # list all policies
+cofounder retry-policy add aggressive --peer glados --max-retries 10 --backoff linear
+cofounder retry-policy show aggressive                   # inspect a policy
+cofounder retry-policy update aggressive --max-retries 15
+cofounder retry-policy remove aggressive --force
+cofounder retry-policy resolve glados                    # check which policy applies
+cofounder retry-policy simulate aggressive               # preview retry timeline
+```
+
+See [cofounder retry-policy reference](/reference/retry-policy) for full docs.
+
+---
+
 ### `cofounder dlq`
 
 Dead letter queue for tasks that exhaust their retry budget. Inspect failures, redrive tasks back to the queue, or clear stale entries.

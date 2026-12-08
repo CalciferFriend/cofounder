@@ -138,6 +138,8 @@ export default defineConfig({
             { text: "cofounder approve", link: "/reference/approve" },
             { text: "cofounder queue", link: "/reference/queue" },
             { text: "cofounder deps", link: "/reference/deps" },
+            { text: "cofounder dispatch", link: "/reference/dispatch" },
+            { text: "cofounder retry-policy", link: "/reference/retry-policy" },
             { text: "cofounder dlq", link: "/reference/dlq" },
           ],
         },

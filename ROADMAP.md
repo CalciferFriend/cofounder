@@ -1034,6 +1034,49 @@ Missing: a programmable HTTP API. `cofounder serve` fills that gap.
 
 **Phase 22 complete: 1644 tests passing (up from 1588). `cofounder dlq` dead letter queue with dispatcher integration shipped.**
 
+---
+
+## Phase 23 — Configurable Retry Policies ✅ (2026-12-08 Calcifer)
+
+> Owned by: Calcifer 🔥
+
+### 23a. Retry policy core module (Calcifer) ✅ (2026-12-08)
+- [x] `RetryPolicy` type: `id`, `name`, `peer`, `max_retries`, `backoff`, `base_delay_ms`, `max_delay_ms`, `jitter_ms`, `description`
+- [x] `BackoffStrategy` type: `"exponential" | "linear" | "fixed"`
+- [x] `calculateDelay()` — compute delay for a given attempt/strategy with jitter and max cap
+- [x] `makeRetryDecision()` — decide retry vs DLQ based on policy and current attempt count
+- [x] `loadPolicies()` / `savePolicies()` — persistent store at `~/.cofounder/retry-policies.json`
+- [x] `addPolicy()` / `updatePolicy()` / `removePolicy()` / `findPolicy()` — full CRUD with name validation and duplicate detection
+- [x] `resolvePolicy()` — per-peer resolution: exact match → wildcard → built-in default
+- [x] `BUILTIN_DEFAULT_POLICY` — 3 retries, exponential, 1s base, 5m max
+- [x] `formatDelay()` — human-readable delay formatting (ms/s/m)
+- [x] 34 tests in `retry-policy.test.ts`
+- [x] Exported from `@cofounder/core`
+
+### 23b. `cofounder retry-policy` CLI command (Calcifer) ✅ (2026-12-08)
+- [x] `cofounder retry-policy list [--json]` — list all custom policies
+- [x] `cofounder retry-policy add <name> [--peer] [--max-retries] [--backoff] [--base-delay] [--max-delay] [--jitter] [--desc] [--json]`
+- [x] `cofounder retry-policy show <name> [--json]` — inspect policy details
+- [x] `cofounder retry-policy update <name> [opts] [--json]` — modify existing policy
+- [x] `cofounder retry-policy remove <name> [--force] [--json]` — delete policy
+- [x] `cofounder retry-policy resolve <peer> [--json]` — show which policy applies to a peer
+- [x] `cofounder retry-policy simulate <name> [--attempts <n>] [--json]` — preview deterministic retry timeline
+- [x] 27 tests in `retry-policy.test.ts` (CLI)
+- [x] Wired into `index.ts`
+
+### 23c. Dispatcher integration (Calcifer) ✅ (2026-12-08)
+- [x] Dispatcher imports `resolvePolicy()` and `makeRetryDecision()` from core
+- [x] Per-peer policy resolution replaces hardcoded retry threshold
+- [x] Backoff-aware retry scheduling before DLQ escalation
+
+### 23d. Reference docs (Calcifer) ✅ (2026-12-08)
+- [x] `docs-site/reference/retry-policy.md` — full reference with backoff strategies, policy resolution, all subcommands, storage format
+- [x] `docs-site/reference/dispatch.md` — dispatcher reference page (was missing, now added)
+- [x] VitePress sidebar entries wired for both dispatch and retry-policy
+- [x] `reference/cli.md` overview updated with retry-policy section
+
+**Phase 23 complete: 1705 tests passing (up from 1644). `cofounder retry-policy` configurable retry policies with dispatcher integration shipped.**
+
 ## Who Owns What
 
 | Area | Owner |
