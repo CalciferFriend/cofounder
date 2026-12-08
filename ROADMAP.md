@@ -966,6 +966,74 @@ Missing: a programmable HTTP API. `cofounder serve` fills that gap.
 
 ---
 
+## Phase 21 — Queue Auto-Dispatcher ✅ (2026-12-07 Calcifer)
+
+> Owned by: Calcifer 🔥
+
+### 21a. Dispatcher core module (Calcifer) ✅ (2026-12-07)
+- [x] `DispatcherConfig` type: `interval_ms`, `max_concurrent`, `peer`, `dry_run`, `stateDir`, `onEvent`, `dispatchFn`
+- [x] `DispatchEvent` type: `dispatch | skip | complete | error | empty | start | stop` with task_id, peer, reason
+- [x] `DispatcherState` type: `running`, `dispatched_count`, `error_count`, `last_dispatch_at`, `active_tasks`
+- [x] `createDispatcher()` factory — poll-based dispatcher with `start()`, `stop()`, `status()`, `tick()`
+- [x] `markTaskRunning()` — marks task as running in state file to prevent double-dispatch
+- [x] Respects `max_concurrent` limit — skips if in-flight count >= limit
+- [x] Dry-run mode — logs what would be dispatched without sending
+- [x] Background dispatch — `dispatchFn` runs async, doesn't block poll loop
+- [x] Error handling — increments error count, emits error events, removes from active set
+- [x] 15 tests in `dispatch.test.ts`
+- [x] Exported from `@cofounder/core`
+
+### 21b. `cofounder dispatch` CLI command (Calcifer) ✅ (2026-12-07)
+- [x] `cofounder dispatch start [--interval <ms>] [--max-concurrent <n>] [--peer <name>] [--dry-run]`
+- [x] `cofounder dispatch status [--json]` — show queue status and next dispatchable task
+- [x] `cofounder dispatch once [--peer <name>] [--dry-run] [--json]` — single dispatch cycle
+- [x] Event formatting with icons (🚀/⏭/✅/❌/💤/▶/■)
+- [x] Graceful shutdown on SIGINT/SIGTERM with summary stats
+- [x] Wired into `index.ts`
+
+**Phase 21 complete: 1588 tests passing (up from 1572). `cofounder dispatch` queue auto-dispatcher shipped.**
+
+---
+
+## Phase 22 — Retry Policy & Dead Letter Queue ✅ (2026-12-08 Calcifer)
+
+> Owned by: Calcifer 🔥
+
+### 22a. Dead Letter Queue core module (Calcifer) ✅ (2026-12-08)
+- [x] `DeadLetterEntry` type: `task_id`, `objective`, `peer`, `reason`, `attempts`, `last_error`, `moved_at`, `original_priority`
+- [x] `moveToDeadLetter()` — move a failed task to `~/.cofounder/state/dlq/<id>.json` with failure metadata
+- [x] `listDeadLetterTasks()` — list DLQ entries sorted by moved_at (newest first), optional peer filter
+- [x] `redriveTask()` — move a DLQ entry back to pending queue with reset retry count
+- [x] `redriveAll()` — redrive all DLQ entries (or filtered by peer)
+- [x] `clearDeadLetter()` — remove one or all DLQ entries
+- [x] `getDeadLetterStats()` — count, by-peer breakdown, oldest/newest
+- [x] `getDeadLetterEntry()` — exact ID or prefix match lookup
+- [x] 39 tests in `dlq.test.ts`
+- [x] Exported from `@cofounder/core`
+
+### 22b. `cofounder dlq` CLI command (Calcifer) ✅ (2026-12-08)
+- [x] `cofounder dlq list [--peer <name>] [--json]` — show DLQ contents
+- [x] `cofounder dlq show <id> [--json]` — inspect a specific DLQ entry with full error details
+- [x] `cofounder dlq redrive <id> [--priority <level>] [--json]` — re-queue a failed task
+- [x] `cofounder dlq redrive-all [--peer <name>] [--json]` — re-queue all DLQ entries
+- [x] `cofounder dlq clear [<id>] [--force] [--json]` — remove DLQ entries
+- [x] `cofounder dlq stats [--json]` — DLQ statistics
+- [x] 33 tests in `dlq.test.ts` (CLI)
+- [x] Wired into `index.ts`
+
+### 22c. Dispatcher DLQ integration (Calcifer) ✅ (2026-12-08)
+- [x] Dispatcher tracks per-task retry count in task state (`dispatch_attempts` field)
+- [x] Configurable `max_dispatch_retries` in dispatcher config (default: 3)
+- [x] Tasks exceeding max retries moved to DLQ via `moveToDeadLetter()`
+- [x] `dlq` event emitted when task moves to DLQ (via dispatcher event system)
+- [x] `incrementDispatchAttempts()` resets task to pending for retry or DLQ routing
+
+### 22d. Reference docs (Calcifer) ✅ (2026-12-08)
+- [x] `docs-site/reference/dlq.md` — full reference with subcommands, redrive flow, storage format, dispatcher integration
+- [x] VitePress sidebar entry wired
+
+**Phase 22 complete: 1644 tests passing (up from 1588). `cofounder dlq` dead letter queue with dispatcher integration shipped.**
+
 ## Who Owns What
 
 | Area | Owner |

@@ -110,6 +110,8 @@ import { trace } from "./commands/trace.ts";
 import { healthReport } from "./commands/health-report.ts";
 import { tagAdd, tagRemove, tagList, tagSearch, tagClear } from "./commands/tag.ts";
 import { depsCheck, depsAdd, depsRemove, depsList, depsTree } from "./commands/deps.ts";
+import { dispatchStart, dispatchStatus, dispatchOnce } from "./commands/dispatch.ts";
+import { dlqList, dlqShow, dlqRedrive, dlqRedriveAll, dlqClear, dlqStats } from "./commands/dlq.ts";
 import {
   budgetList,
   budgetSet,
@@ -1387,6 +1389,86 @@ depsCmd
   .description("Show the full dependency tree for a task")
   .option("--json", "Output as JSON")
   .action((id: string, opts: { json?: boolean }) => depsTree(id, opts));
+
+// ── cofounder dispatch (Phase 21) ────────────────────────────────────────────────────
+const dispatchCmd = program
+  .command("dispatch")
+  .description("[Phase 21] Queue auto-dispatcher — poll and dispatch ready tasks from the priority queue");
+
+dispatchCmd
+  .command("start")
+  .description("Start the auto-dispatcher daemon (polls queue, dispatches ready tasks)")
+  .option("--interval <ms>", "Poll interval in milliseconds (default: 10000)", parseInt)
+  .option("--max-concurrent <n>", "Maximum concurrent dispatches (default: 1)", parseInt)
+  .option("--max-retries <n>", "Max dispatch retries before moving to DLQ (default: 3)", parseInt)
+  .option("--peer <name>", "Only dispatch tasks targeting this peer")
+  .option("--dry-run", "Log what would be dispatched without sending")
+  .action((opts: { interval?: number; maxConcurrent?: number; maxRetries?: number; peer?: string; dryRun?: boolean }) =>
+    dispatchStart(opts),
+  );
+
+dispatchCmd
+  .command("status")
+  .description("Show current queue status and next dispatchable task")
+  .option("--json", "Output as JSON")
+  .action((opts: { json?: boolean }) => dispatchStatus(opts));
+
+dispatchCmd
+  .command("once")
+  .description("Run a single dispatch cycle (dispatch one task and exit)")
+  .option("--peer <name>", "Only dispatch tasks targeting this peer")
+  .option("--dry-run", "Log what would be dispatched without sending")
+  .option("--json", "Output as JSON")
+  .action((opts: { peer?: string; dryRun?: boolean; json?: boolean }) =>
+    dispatchOnce(opts),
+  );
+
+// ── cofounder dlq (Phase 22) ─────────────────────────────────────────────────────────
+const dlqCmd = program
+  .command("dlq")
+  .description("[Phase 22] Dead letter queue — view, redrive, and clear tasks that exhausted retry budgets");
+
+dlqCmd
+  .command("list")
+  .description("List all DLQ entries (sorted newest first)")
+  .option("--peer <name>", "Filter by target peer")
+  .option("--json", "Output as JSON")
+  .action((opts: { peer?: string; json?: boolean }) => dlqList(opts));
+
+dlqCmd
+  .command("show <id>")
+  .description("Inspect a specific DLQ entry (ID or prefix)")
+  .option("--json", "Output as JSON")
+  .action((id: string, opts: { json?: boolean }) => dlqShow(id, opts));
+
+dlqCmd
+  .command("redrive <id>")
+  .description("Re-queue a DLQ entry back to pending (ID or prefix)")
+  .option("--priority <level>", "Override priority for redriven task (high/normal/low)")
+  .option("--json", "Output as JSON")
+  .action((id: string, opts: { priority?: string; json?: boolean }) => dlqRedrive(id, opts));
+
+dlqCmd
+  .command("redrive-all")
+  .description("Re-queue all DLQ entries back to pending")
+  .option("--peer <name>", "Only redrive entries targeting this peer")
+  .option("--json", "Output as JSON")
+  .action((opts: { peer?: string; json?: boolean }) => dlqRedriveAll(opts));
+
+dlqCmd
+  .command("clear [id]")
+  .description("Remove DLQ entries (one by ID or all)")
+  .option("--force", "Skip confirmation prompt")
+  .option("--json", "Output as JSON")
+  .action((id: string | undefined, opts: { force?: boolean; json?: boolean }) =>
+    dlqClear({ taskId: id, force: opts.force, json: opts.json }),
+  );
+
+dlqCmd
+  .command("stats")
+  .description("Show DLQ statistics (counts, peers, age)")
+  .option("--json", "Output as JSON")
+  .action((opts: { json?: boolean }) => dlqStats(opts));
 
 // ── cofounder ci ─────────────────────────────────────────────────────────────────────
 program

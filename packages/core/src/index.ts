@@ -364,3 +364,42 @@ export type {
   DependencyTree,
   DependencyTreeNode,
 } from "./deps/deps.ts";
+
+// ─── Phase 21: Queue Auto-Dispatcher ──────────────────────────────────────────
+export {
+  createDispatcher,
+  markTaskRunning,
+  incrementDispatchAttempts,
+} from "./dispatch/dispatch.ts";
+export type {
+  DispatcherConfig,
+  DispatchEvent,
+  DispatcherState,
+  Dispatcher,
+} from "./dispatch/dispatch.ts";
+
+// --- Phase 22: Dead Letter Queue ---
+export {
+  moveToDeadLetter,
+  listDeadLetterTasks,
+  getDeadLetterEntry,
+  redriveTask,
+  redriveAll,
+  clearDeadLetter,
+  getDeadLetterStats,
+} from "./dlq/dlq.ts";
+export type {
+  DeadLetterEntry,
+  DeadLetterStats,
+  RedriveResult,
+} from "./dlq/dlq.ts";
+
+// ─── Rate Limiter ─────────────────────────────────────────────────────────────
+export {
+  RateLimiter,
+  createRateLimiter,
+} from "./rate-limit/rate-limiter.ts";
+export type {
+  RateLimiterOptions,
+  RateLimitResult,
+} from "./rate-limit/rate-limiter.ts";

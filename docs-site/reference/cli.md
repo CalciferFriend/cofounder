@@ -532,6 +532,39 @@ See [cofounder deps reference](/reference/deps) for full docs.
 
 ---
 
+### `cofounder dispatch`
+
+Auto-dispatcher daemon that polls the priority queue and dispatches ready tasks. Respects approval gates, dependencies, priority order, and concurrency limits.
+
+```bash
+cofounder dispatch start                     # start polling (default 10s interval)
+cofounder dispatch start --max-retries 5     # custom retry threshold before DLQ
+cofounder dispatch status                    # show queue status + next task
+cofounder dispatch once                      # single dispatch cycle
+cofounder dispatch once --dry-run            # preview without sending
+```
+
+See [cofounder dispatch reference](/reference/dispatch) for full docs.
+
+---
+
+### `cofounder dlq`
+
+Dead letter queue for tasks that exhaust their retry budget. Inspect failures, redrive tasks back to the queue, or clear stale entries.
+
+```bash
+cofounder dlq list                           # show failed tasks in DLQ
+cofounder dlq show abc123                    # inspect failure details
+cofounder dlq redrive abc123 --priority high # re-queue with priority override
+cofounder dlq redrive-all --peer glados      # re-queue all DLQ entries for a peer
+cofounder dlq stats                          # DLQ statistics
+cofounder dlq clear --force                  # remove all DLQ entries
+```
+
+See [cofounder dlq reference](/reference/dlq) for full docs.
+
+---
+
 ## Programmatic API
 
 ### `@cofounder/sdk`

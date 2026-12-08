@@ -191,6 +191,38 @@ export const COMMANDS: CompletionCommand[] = [
     subcommands: ["add", "list", "show", "run", "remove"],
     flags: ["--desc", "--force", "--json"],
   },
+
+  // Approval, queue, deps, dispatch, DLQ (Phases 18-22)
+  {
+    name: "approve",
+    description: "Manage task approval gates",
+    subcommands: ["list", "grant", "deny"],
+    flags: ["--note", "--reason", "--json"],
+  },
+  {
+    name: "queue",
+    description: "Inspect and manage the task priority queue",
+    subcommands: ["list", "stats", "set", "promote", "demote", "next"],
+    flags: ["--peer", "--json"],
+  },
+  {
+    name: "deps",
+    description: "Manage task dependencies (DAG)",
+    subcommands: ["check", "add", "remove", "list", "tree"],
+    flags: ["--peer", "--json", "--skip-validation"],
+  },
+  {
+    name: "dispatch",
+    description: "Auto-dispatch tasks from the priority queue",
+    subcommands: ["start", "status", "once"],
+    flags: ["--interval", "--max-concurrent", "--max-retries", "--peer", "--dry-run", "--json"],
+  },
+  {
+    name: "dlq",
+    description: "Manage the dead letter queue for failed tasks",
+    subcommands: ["list", "show", "redrive", "redrive-all", "clear", "stats"],
+    flags: ["--peer", "--priority", "--force", "--json"],
+  },
 ];
 
 // ─── Shell script generators ──────────────────────────────────────────────────
