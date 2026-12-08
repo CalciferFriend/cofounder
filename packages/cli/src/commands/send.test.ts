@@ -99,6 +99,8 @@ vi.mock("@cofounder/core", () => ({
   loadAttachments: mockLoadAttachments,
   appendAuditEntry: mockAppendAuditEntry,
   requiresApproval: mockRequiresApproval,
+  checkThrottle: vi.fn(async () => ({ allowed: true, current: 0, limit: 0, window: "hourly", action: "block", reason: null, peer: "glados" })),
+  recordSend: vi.fn(async () => undefined),
   formatAttachmentSummary: vi.fn(() => ""),
   wakeAndWait: vi.fn(async () => true),
   startResultServer: vi.fn(async () => null),
