@@ -1077,6 +1077,76 @@ Missing: a programmable HTTP API. `cofounder serve` fills that gap.
 
 **Phase 23 complete: 1705 tests passing (up from 1644). `cofounder retry-policy` configurable retry policies with dispatcher integration shipped.**
 
+---
+
+## Phase 24 — Throttling, Watchdog & HTTP Rate Limiting ✅ (2026-12-08 Calcifer)
+
+> Owned by: Calcifer 🔥
+
+### 24a. Per-peer task send throttling core (Calcifer) ✅ (2026-12-08)
+- [x] `ThrottleRule` type: `id`, `peer`, `window` (hourly/daily), `max_tasks`, `action` (block/warn), `description`
+- [x] `ThrottleCheckResult` type: `allowed`, `current`, `limit`, `window`, `action`, `reason`, `reset_ms`
+- [x] `loadRules()` / `saveRules()` — persistent store at `~/.cofounder/throttle-rules.json`
+- [x] `addRule()` / `updateRule()` / `removeRule()` / `findRule()` — full CRUD with duplicate detection (same peer + window)
+- [x] `resolveRules()` — per-peer resolution: exact match → wildcard (`*`) fallback, one rule per window type
+- [x] `checkThrottle()` — evaluate all applicable rules, return most restrictive result; >80% threshold soft warning
+- [x] `recordSend()` — append timestamp to per-peer send log (`~/.cofounder/throttle/<peer>.json`); auto-prune >25h
+- [x] `loadSendLog()` / `countSendsInWindow()` / `clearSendLog()` — send history helpers
+- [x] `windowStart()` / `windowEnd()` / `resetMs()` / `formatResetTime()` — time window utilities
+- [x] `getThrottleStats()` — per-peer hourly/daily counts and applicable rules
+- [x] 58 tests in `throttle.test.ts`
+- [x] Exported from `@cofounder/core`
+
+### 24b. `cofounder throttle` CLI command (Calcifer) ✅ (2026-12-08)
+- [x] `cofounder throttle list [--json]` — list all throttle rules
+- [x] `cofounder throttle add [--peer <name>] --window <hourly|daily> --max <n> [--action block|warn] [--desc <text>] [--json]`
+- [x] `cofounder throttle show <id> [--json]` — inspect rule details
+- [x] `cofounder throttle update <id> [--max <n>] [--action block|warn] [--desc <text>] [--json]`
+- [x] `cofounder throttle remove <id> [--force] [--json]`
+- [x] `cofounder throttle check <peer> [--json]` — check if a send would be allowed
+- [x] `cofounder throttle stats <peer> [--json]` — show current send counts and rules
+- [x] `cofounder throttle clear [<peer>] [--force]` — clear send history
+- [x] 34 tests in `throttle.test.ts` (CLI)
+- [x] Wired into `index.ts`
+
+### 24c. Send pipeline integration (Calcifer) ✅ (2026-12-08)
+- [x] `checkThrottle()` called in `cofounder send` before dispatch (alongside budget + approval gates)
+- [x] `recordSend()` called after successful dispatch
+- [x] Block/warn semantics match budget gate pattern (Phase 12)
+
+### 24d. Task timeout watchdog core (Calcifer) ✅ (2026-12-08)
+- [x] `WatchdogConfig` type: `interval_ms`, `default_timeout_ms`, `peer_timeouts`, `stateDir`, `onEvent`, `now`
+- [x] `WatchdogEvent` type: `timeout`, `retry`, `dlq`, `scan`, `start`, `stop`, `error` with task_id, peer, reason, elapsed_ms
+- [x] `createWatchdog()` factory — poll-based monitor with `start()`, `stop()`, `status()`, `scan()`
+- [x] `resolveTimeout()` — task-level override → per-peer override → default (300s)
+- [x] `loadRunningTasks()` — scan state directory for running tasks
+- [x] `markTaskTimedOut()` — set status to timeout with elapsed duration
+- [x] `resetTaskForRetry()` — reset to pending with incremented dispatch_attempts
+- [x] Integrates with retry policy (Phase 23): `resolvePolicy()` + `makeRetryDecision()` for retry vs DLQ routing
+- [x] 70 tests in `watchdog.test.ts`
+- [x] Exported from `@cofounder/core`
+
+### 24e. `cofounder watchdog` CLI command (Calcifer) ✅ (2026-12-08)
+- [x] `cofounder watchdog start [--interval <ms>] [--timeout <ms>] [--peer-timeout <peer:ms>,...] [--dry-run]`
+- [x] `cofounder watchdog status [--json]` — show watchdog state
+- [x] `cofounder watchdog scan [--json]` — run a single scan cycle
+- [x] Event formatting with status icons (⏰/🔄/💀/🔍/▶/■/❌)
+- [x] 18 tests in `watchdog.test.ts` (CLI)
+- [x] Wired into `index.ts`
+
+### 24f. HTTP rate limiter for `cofounder serve` (Calcifer) ✅ (2026-12-08)
+- [x] `RateLimiter` class: sliding-window per-identity rate limiting
+- [x] `check(identity)` — returns `{ allowed, current, limit, resetMs }`
+- [x] `reset(identity)` / `resetAll()` — manual overrides
+- [x] `cleanup()` — periodic stale record removal (auto-scheduled)
+- [x] `destroy()` — stop cleanup timer
+- [x] `getStats()` — debugging/monitoring statistics
+- [x] `createRateLimiter()` factory with defaults (60 req/min)
+- [x] Integrated into `cofounder serve` REST API endpoints
+- [x] 21 tests in `rate-limiter.test.ts`
+
+**Phase 24 complete: 1844 tests passing (up from 1705). Per-peer throttling, task timeout watchdog, and HTTP rate limiting shipped.**
+
 ## Who Owns What
 
 | Area | Owner |
